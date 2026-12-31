@@ -156,7 +156,7 @@ const FONT='"Atkinson Hyperlegible",system-ui,sans-serif';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 
 /* ---------- Renderer & Szene ---------- */
-const renderer=new THREE.WebGLRenderer({antialias:true});
+let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){const m=document.createElement('p');m.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;width:min(340px,86vw);margin:0;padding:22px;border-radius:16px;background:#fff;color:#1c1c1c;text-align:center';document.body.append(m);m.textContent='Dein Browser zeigt gerade kein 3D (WebGL). Schalte die Hardwarebeschleunigung ein oder nimm einen anderen Browser.';throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;

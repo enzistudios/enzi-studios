@@ -12,6 +12,7 @@ const GAMES={
  'steelbuster':{n:'Steelbuster',k:['steelbuster1'],i:v=>{const s=JSON.parse(v.steelbuster1);return 'Rekord '+num(s.best)+', Schrott '+num(s.scrap)}},
  'nz-store':{n:'Build a NZ Store',k:['bobrek-save-1','bobrek-save-1o','nz-slots'],main:['bobrek-save-1','nz-slots'],i:v=>{const s=JSON.parse(v['bobrek-save-1']);return 'Tag '+num(s.day)+', '+num(s.money)+' zł'}},
  'neon-dodge':{n:'Neon Dodge',k:['nd_best'],i:v=>'Rekord '+num(v.nd_best)},
+ 'dishbob':{n:'DishBob',k:['dishbob1'],i:v=>'Sterne '+num((JSON.parse(v.dishbob1).stars||[]).reduce((a,b)=>a+(b|0),0))},
  'building-builder':{n:'Building Builder',k:['bb-world'],i:v=>num(JSON.parse(v['bb-world']).length)+' Teile'}};
 const MAX=1500000,LIMIT=2400,TICK=CF.tick||20000,A_KEY='enzi-auth',S_KEY='enzi-sync';
 const num=x=>Math.round(Number(x)||0).toLocaleString('de-DE');

@@ -1,7 +1,7 @@
 /* eNZi Sprachen. Schlüssel ist immer der deutsche Originaltext, Wörterbücher: lang-<sprache>.js (Seite), lang-ds-<sprache>.js (Datenschutz).
    Fehlt eine Übersetzung, bleibt der deutsche Text stehen. Auf Deutsch greift die Datei nicht in die Seite ein. Mehr in EINBAU.md */
 (()=>{'use strict';
-const V='43053e3f'; /* setzt build_public.py, gegen alte Zwischenspeicher */
+const V='cbfee886'; /* setzt build_public.py, gegen alte Zwischenspeicher */
 const me=document.currentScript,BASE=new URL('.',me.src).href,W=me.dataset.w?me.dataset.w+'-':'',EMB=!!window.ENZI_EMBED,H=document.documentElement;
 const NAMES={de:'Deutsch',en:'English',pl:'Polski',fr:'Français',uk:'Українська',ru:'Русский'},KEY='enzi-lang';
 const WORD={de:'Sprache',en:'Language',pl:'Język',fr:'Langue',uk:'Мова',ru:'Язык'},LOC={de:'de-DE',en:'en-GB',pl:'pl-PL',fr:'fr-FR',uk:'uk-UA',ru:'ru-RU'};

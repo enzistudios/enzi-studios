@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>eNZi Studios</title>
-<meta name="claude:search" content="Webseite von eNZi Studios, schwarz mit scrollgesteuerten Animationen. Die Startseite hat Begrüßung, Über uns, Angebot, Neuigkeiten, häufige Fragen und Kontakt. Die Projektseite hat eine Übersicht mit Vorschaubildern und Reiter für jede Kategorie: Apps (NZ19 Music, Jarvis, RGB Control Center), Spiele (Steelbuster, Candy Cloud Obby, Neon Dodge), Mods für Schedule I, begehbare 3D-Welten, Remixe und Videos. Drei Projekte lassen sich direkt auf der Seite spielen.">
+<meta name="claude:search" content="Webseite von eNZi Studios, schwarz mit scrollgesteuerten Animationen. Die Startseite hat Begrüßung, Über uns, Angebot, Neuigkeiten, häufige Fragen und Kontakt. Die Projektseite hat eine Übersicht mit Vorschaubildern und Reiter für jede Kategorie: Apps (NZ19 Music, Jarvis, RGB Control Center), Spiele (Steelbuster, Build a NZ Store, Candy Cloud Obby, Neon Dodge), Mods für Schedule I, begehbare 3D-Welten, Remixe und Videos. Vier Projekte lassen sich direkt auf der Seite spielen.">
 <meta name="description" content="eNZi Studios baut Apps, Spiele, Mods und 3D-Welten.">
 <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="img/icon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png"><link rel="apple-touch-icon" href="img/icon-180.png"><meta name="theme-color" content="#000000">
 <style>
@@ -102,6 +102,7 @@ nav.open{backdrop-filter:none;-webkit-backdrop-filter:none;background:#000}nav.o
 #kontakt{position:relative;overflow:hidden;background:linear-gradient(110deg,#00a9e6,#2b52ff 45%,#8a00ff);padding-block:11vh}#kontakt h2{max-width:11ch;font-size:clamp(38px,7.400vw,104px)}#kontakt p{color:#fff;font-size:clamp(18px,1.700vw,22px);margin-top:20px;max-width:34ch}#kontakt .ghost{box-shadow:inset 0 0 0 1.5px #fff}#kontakt>svg{position:absolute;right:-6%;top:-14%;height:128%;opacity:.16}#kontakt>div{position:relative}
 </style>
 <section id="news" class="wrap"><h2 class="rv">Neuigkeiten</h2><ol>
+<li class="rv"><time datetime="2026-12-31">31. Dezember 2026</time><div><h3>Build a NZ Store macht auf.</h3><p>Bau deinen eigenen Laden, direkt im Browser.</p></div><a href="#store">Zum Spiel</a></li>
 <li class="rv"><time datetime="2026-12-30">30. Dezember 2026</time><div><h3>Wir haben eine Webseite.</h3><p>Du bist gerade drauf. Hier sammeln wir ab jetzt alles, was im Studio entsteht.</p></div><a href="#projekte">Umsehen</a></li>
 <li class="rv"><time datetime="2026-12-30">30. Dezember 2026</time><div><h3>Steelbuster hebt ab.</h3><p>Unser 3D-Flugspiel läuft direkt im Browser.</p></div><a href="#steel">Zum Spiel</a></li>
 <li class="rv"><time datetime="2026-12-24">24. Dezember 2026</time><div><h3>Mods mit Live-Updates.</h3><p>Neue Versionen melden sich jetzt im Spiel, und ein Installer übernimmt den Rest.</p></div><a href="#mods">Zu den Mods</a></li>
@@ -184,7 +185,7 @@ nav.open{backdrop-filter:none;-webkit-backdrop-filter:none;background:#000}nav.o
 <div id="kbw"><canvas id="kb" role="img" aria-label="Beleuchtete Tastatur, reagiert auf Berührung"></canvas></div><div id="fx" role="group" aria-label="Lichteffekt"></div></section>
 
 <a class="nx wrap" href="#spiele"><span>Weiter mit</span><b>Spiele</b></a></div>
-<div id="spiele" class="cat" hidden><header class="ch wrap"><h1>Spiele</h1><div><a href="#steel">Steelbuster</a><a href="#candy">Candy Cloud Obby</a><a href="#neon">Neon Dodge</a></div></header>
+<div id="spiele" class="cat" hidden><header class="ch wrap"><h1>Spiele</h1><div><a href="#steel">Steelbuster</a><a href="#store">Build a NZ Store</a><a href="#candy">Candy Cloud Obby</a><a href="#neon">Neon Dodge</a></div></header>
 <style>
 #steel{--c:#ff5a1f;--ci:#000}#stc{position:absolute;right:max(0px,calc((100vw - 1320px)/2));top:50%;height:min(100svh,62vw);aspect-ratio:1;translate:0 -50%}
 #stv{position:absolute;inset:0;background:#000;clip-path:inset(50% round 30px);visibility:hidden}#stv img{width:100%;height:100%;object-fit:cover;object-position:38% 50%;display:block}#stv::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(0,0,0,.86) 82%,#000)}
@@ -198,6 +199,14 @@ nav.open{backdrop-filter:none;-webkit-backdrop-filter:none;background:#000}nav.o
 <div class="cap" data-r=".46,.63"><h3>Silla und Sunday fliegen mit.</h3><p>Zwei KIs im Helm geben dir per Funk den Plan durch. Und manchmal einen Spruch.</p></div>
 <div id="stv"><img src="img/steel-flug.webp" alt="Steelbuster fliegt über Nordhafen auf einen orangen Ring zu" loading="lazy"></div>
 <div class="cap foot" data-r=".8,1.1"><h3>Bereit zum Abheben?</h3><p>Mit Maus, Touch oder Controller. Neue Lackierungen gibt es in der Werkstatt.</p><div class="btns"><button class="btn" data-play="steelbuster"><svg><use href="#play"/></svg>Steelbuster spielen</button></div></div>
+</div></section>
+
+<style>#store{--c:#ff4f86;--ci:#1d0008}#stw{position:absolute;inset:0;will-change:clip-path}#stw::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.5),transparent 24%,transparent 38%,rgba(0,0,0,.8) 80%,#000)}#store .kind{color:#ff9dbd}.rm #stw{position:relative;inset:auto;clip-path:none!important;height:60svh}</style>
+<section id="store" class="pin" style="--h:390" data-pin="store"><div class="stage"><div id="stw"><canvas id="stoc" class="full" aria-hidden="true"></canvas></div>
+<div class="cap foot" data-r="0,.24"><p class="kind">3D-Tycoon im Browser</p><h2>Build a NZ Store</h2><p>Ein leeres Grundstück, 500 Złoty und ein Plan.</p></div>
+<div class="cap foot" data-r=".3,.5"><h3>Regal für Regal.</h3><p>Ware bestellen, Preise festlegen, Personal einstellen. Jeder Ausbau kommt aus deinem eigenen Umsatz.</p></div>
+<div class="cap foot" data-r=".56,.74"><h3>16 Städte in Polen.</h3><p>Jede mit eigener Umgebung und eigenem Grundriss. Namen und Farben vom Laden bestimmst du.</p></div>
+<div class="cap foot" data-r=".82,1.1"><h3>Wir haben geöffnet.</h3><p>Allein oder mit bis zu vier Leuten an einem Gerät. Auf Deutsch, Polnisch, Englisch und Ukrainisch.</p><div class="btns"><button class="btn" data-play="nz-store"><svg><use href="#play"/></svg>Laden aufmachen</button></div></div>
 </div></section>
 
 <style>#candy{--c:#ff8fd0}#candy .cap{top:136px;translate:none;width:min(640px,calc(100vw - 2*var(--pad)))}@media(max-width:820px){#candy .cap{top:84px}}.rm #cc{position:relative!important;height:420px!important}</style>
@@ -280,7 +289,7 @@ const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,seg=(p,a,b)=>cl((p-a)/(b-a)),mix=(a,b,t)=>a+
 /* ---------- Inhalte ---------- */
 const ic={slot:'<path d="M6 10h36v28H6zM18 10v28M30 10v28M10 24h4M22 24h4M34 24h4"/>',disc:'<circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="5"/><path d="M24 11a13 13 0 0 1 13 13"/>',lag:'<path d="M3 26h8l5-14 8 26 7-19 4 7h10"/>',inst:'<path d="M24 5v25M14 21l10 10 10-10M6 33v9h36v-9"/>'};
 const C=[['apps','Apps','#36d6ff',[['music','NZ19 Music','Musik-App für Android','music'],['jarvis','Jarvis','KI-Assistent für Windows','jarvis'],['rgb','NZ19 RGB Control Center','Licht für Tastatur und Mikrofon','rgb']]],
-['spiele','Spiele','#ff7a47',[['steel','Steelbuster','3D-Flugspiel im Browser','steel'],['candy','Candy Cloud Obby','Hüpfspiel auf Roblox','candy'],['neon','Neon Dodge','Ausweichspiel im Browser','neon']]],
+['spiele','Spiele','#ff7a47',[['steel','Steelbuster','3D-Flugspiel im Browser','steel'],['store','Build a NZ Store','3D-Tycoon im Browser','store'],['candy','Candy Cloud Obby','Hüpfspiel auf Roblox','candy'],['neon','Neon Dodge','Ausweichspiel im Browser','neon']]],
 ['mods','Mods für Schedule I','#6fc0ff',[['hub','NZ19 Hub','NameTags, AutoTools und MixBook','hub'],['modl','NZ Casino','Vorhersagen und Gewinnchance',0,'slot','#c81e4a'],['modl','NZ19 Spotify Overlay','Aktueller Song im Spiel',0,'disc','#157a43'],['modl','NZ19’s Lag Patch','Gegen Mikroruckler',0,'lag','#3f5bff'],['modl','NZ19 Mod Installer','Alle Mods auf einmal',0,'inst','#6a1fe0']]],
 ['welten','3D-Welten','#ffcf7a',[['bb','Building Builder','3D-Baukasten','bb'],['dun','Dungeon Tile Builder','Für Tabletop-Runden','dun']]],
 ['musik','Musik und Videos','#c8a0ff',[['rmx','Now or Never x Endzone','NZ19-Remix','rmx'],['klu','Kluska Marcheweczka','Eigener Song auf Polnisch','klu'],['town','In this town','Kurzgeschichten für TikTok','town']]]];
@@ -294,7 +303,7 @@ $('#cov').innerHTML=[['Original','wie gemixt','#36a8ff','#5a00d6','.62s'],['Spee
 /* ---------- Menü und Spielfenster ---------- */
 const nav=$('#nav'),mb=$('#mb'),setM=o=>{nav.classList.toggle('open',o);mb.setAttribute('aria-expanded',o)};
 mb.onclick=()=>setM(!nav.classList.contains('open'));$('#menu').onclick=e=>{if(e.target.closest('a'))setM(false)};addEventListener('keydown',e=>{if(e.key==='Escape')setM(false)});
-const pl=$('#pl'),plf=$('#plf'),nm={'steelbuster':'Steelbuster','neon-dodge':'Neon Dodge','building-builder':'Building Builder'};
+const pl=$('#pl'),plf=$('#plf'),nm={'nz-store':'Build a NZ Store','steelbuster':'Steelbuster','neon-dodge':'Neon Dodge','building-builder':'Building Builder'};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;const k=b.dataset.play;$('#plt').textContent=nm[k];plf.src='play/'+k+'.html';document.documentElement.style.overflow='hidden';pl.showModal()});
 $('#plx').onclick=()=>pl.close();pl.addEventListener('close',()=>{plf.src='about:blank';document.documentElement.style.overflow=''});
 
@@ -304,7 +313,7 @@ function fit(c){const w=c.clientWidth,h=c.clientHeight,d=DPR();if(c._w!==w||c._h
 class Seq{constructor(cv,name,n,cover){Object.assign(this,{cv,name,n,cover,im:[],last:-1})}
  load(){if(this.on)return;this.on=1;const N=this.n/4,o=[0,N-1];for(const s of[4,2,1])for(let i=0;i<N;i+=s)if(!o.includes(i))o.push(i);let k=0;const nx=()=>{if(k>=o.length)return;const i=o[k++],m=new Image();m.onload=()=>{this.im[i]=m;this.cv._dirty=1;nx()};m.onerror=nx;m.src=`seq/${this.name}-${String(i).padStart(2,'0')}.webp`};for(let j=0;j<3;j++)nx()}
  draw(p){const g=fit(this.cv);let f=Math.round(cl(p)*(this.n-1)),m=null;for(let d=0;d<this.n&&!m;d++)for(const q of[f-d,f+d])if(!m&&this.im[q>>2]&&q>=0&&q<this.n){m=this.im[q>>2];f=q}if(!m||(f===this.last&&!this.cv._dirty))return;this.last=f;this.cv._dirty=0;const W=this.cv.width,H=this.cv.height,mw=m.width/2,mh=m.height/2,s=Math[this.cover?'max':'min'](W/mw,H/mh),w=mw*s,h=mh*s;g.drawImage(m,(f&1)*mw,(f>>1&1)*mh,mw,mh,(W-w)/2,(H-h)/2,w,h)}}
-const sSt=new Seq($('#stc'),'steel',48),sBb=new Seq($('#bbc'),'bb',48);
+const sSt=new Seq($('#stc'),'steel',48),sBb=new Seq($('#bbc'),'bb',48),sSo=new Seq($('#stoc'),'store',52,1);
 
 /* ---------- Szenen ---------- */
 const S={};
@@ -326,6 +335,7 @@ S.music=(p,t)=>{const mob=innerWidth<=820,en=eo(seg(p,0,.1)),sp=seg(p,.5,.66);sc
  g.strokeStyle='#7fe7ff';arc(.42,R*.012,1,1,0,.9);g.globalAlpha=1;g.fillStyle='#eafaff';g.beginPath();g.arc(0,0,R*(.1+.02*Math.sin(t*2.4)),0,TAU);g.fill();
  const sat=seg(p,.5,.62)*(1-seg(p,.74,.8));if(sat>0){g.globalAlpha=sat;g.font=`600 ${Math.max(13,R*.075)}px Mona,sans-serif`;g.textAlign='center';['Programme','Musik','Licht','Kalender','Mails','Kamera'].forEach((s,i)=>{const b=i/6*TAU+a*.12-1.2,r=R*mix(1,1.18,eo(sat)),Y=Math.sin(b)*r*.98,w=g.measureText(s).width/2+13,X=cl(Math.cos(b)*r,w+10-x,W-x-w-10);g.fillStyle='#000';g.beginPath();g.roundRect(X-w,Y-17,w*2,34,17);g.fill();g.strokeStyle='#7fe7ff';g.lineWidth=1.5;g.stroke();g.fillStyle='#eafaff';g.fillText(s,X,Y+5)})}g.globalAlpha=1}}
 S.steel=p=>{sSt.draw((p*1.55+.24)%1);const k=io(seg(p,.62,.78)),v=$('#stv');v.style.visibility=k>0?'visible':'hidden';v.style.clipPath=`inset(${mix(50,0,k)}% ${mix(innerWidth>820?26:50,0,k)}% ${mix(50,0,k)}% ${mix(50,0,k)}% round ${mix(40,0,k)}px)`;v.firstChild.style.transform=`scale(${mix(1.25,1,seg(p,.62,1))})`};
+S.store=p=>{const k=io(seg(p,0,.09));$('#stw').style.clipPath=`inset(${mix(16,0,k)}% ${mix(10,0,k)}% round ${mix(36,0,k)}px)`;sSo.draw(seg(p,.03,.9))};
 S.bb=p=>sBb.draw(seg(p,.02,.9));
 {const t=[1,2,3,4].map(i=>$('#t'+i));S.hub=p=>{const mob=innerWidth<=820,k=io(seg(p,.14,.44)),W=t[0].clientWidth||150,pos=mob?[[-.56,-.34],[.56,-.34],[0,.78]]:[[-1.45,0],[0,0],[1.45,0]];if(!RM)for(let i=0;i<3;i++){const[a,b]=pos[i],e=eo(cl(seg(p,-.02,.06)+.55));t[i].style.transform=`translate(${a*W*(1-k)*e}px,${b*W*(1-k)+(mob?64:70)}px) rotate(${(i-1)*8*(1-k)+k*(i-1)*22}deg) scale(${mix(1,.72,k)})`;t[i].style.opacity=1-seg(p,.42,.45)}
  const h=seg(p,.41,.45),s=seg(p,.41,.62);t[3].style.opacity=h;if(!RM)t[3].style.transform=`translateY(${mob?96:100}px) scale(${mix(.6,1,1-(1-eo(s))*Math.cos(s*9))})`;t[3].style.boxShadow=`0 0 ${mix(0,150,eo(s))}px rgba(90,60,255,.6)`}}
@@ -381,7 +391,7 @@ FR.push([c,t=>{const g=fit(c),d=c._d,W=c._w,H=c._h,dt=Math.min(.05,t-lt);lt=t;g.
 {const e=$('.lit');e.innerHTML=e.textContent.split(' ').map(w=>`<span>${w}</span>`).join(' ');const w=[...e.children];if(!RM)FR.push([e,(t,f)=>{const p=cl((scrollY+VH*.86-f.t)/(f.h+VH*.42))*(w.length+5);w.forEach((x,i)=>x.style.opacity=mix(.16,1,cl((p-i)/5)))}])}
 
 /* ---------- Scroll-Motor ---------- */
-const pins=$$('[data-pin]').map(el=>({el,f:S[el.dataset.pin],caps:[...el.querySelectorAll('.cap')].map(c=>({c,r:c.dataset.r.split(',').map(Number)})),p:0,q:null}));const SQ={steel:sSt,bb:sBb};
+const pins=$$('[data-pin]').map(el=>({el,f:S[el.dataset.pin],caps:[...el.querySelectorAll('.cap')].map(c=>({c,r:c.dataset.r.split(',').map(Number)})),p:0,q:null}));const SQ={steel:sSt,bb:sBb,store:sSo};
 let VH=0;function measure(){VH=innerHeight;for(const s of pins){const r=s.el.getBoundingClientRect();s.t=r.top+scrollY;s.h=r.height;s.v=s.el.firstElementChild.clientHeight}for(const f of FR){const r=f[0].getBoundingClientRect();f.t=r.top+scrollY;f.h=r.height}}
 
 function caps(s,p){for(const{c,r}of s.caps){const i=r[0]<=0?1:eo(seg(p,r[0],r[0]+.05)),o=r[1]>1?0:seg(p,r[1]-.04,r[1]),v=i*(1-o);c.style.opacity=v;c.style.visibility=v<.01?'hidden':'visible';c.style.transform=`translateY(${(1-i)*46-o*46}px)`}}
@@ -389,7 +399,7 @@ let redraw=()=>{};let last=0;function tick(n){requestAnimationFrame(tick);if(pl.
  for(const s of pins){if(!s.h)continue;const near=y+VH*2.5>s.t&&y-VH*1.5<s.t+s.h;if(near)SQ[s.el.dataset.pin]?.load();if(y+VH<s.t-40||y>s.t+s.h+40){s.q=null;continue}const p=cl((y-s.t)/(s.h-s.v||1));s.q=s.q==null?p:Math.abs(p-s.q)<.0002?p:s.q+(p-s.q)*(1-Math.exp(-14*dt));s.f(s.q,t);caps(s,s.q)}
  for(const f of FR)if(f.h&&y+VH>f.t&&y<f.t+f.h)f[1](t,f)}
 measure();
-if(RM){sSt.load();sBb.load();const fin={hero:0,proz:1,music:.6,steel:1,bb:1,hub:1,candy:.4,dun:1,jarvis:.4},still=()=>{for(const s of pins)s.f(fin[s.el.dataset.pin],1);FR.forEach(f=>f[1](1))};redraw=still;still();addEventListener('resize',still);let k=0;const iv=setInterval(()=>{still();if(++k>12)clearInterval(iv)},700);$('#fx').addEventListener('click',still);$$('#phone .scr').forEach((s,i)=>s.style.opacity=i===2?1:0)}
+if(RM){sSt.load();sBb.load();sSo.load();const fin={hero:0,proz:1,music:.6,steel:1,bb:1,store:1,hub:1,candy:.4,dun:1,jarvis:.4},still=()=>{for(const s of pins)s.f(fin[s.el.dataset.pin],1);FR.forEach(f=>f[1](1))};redraw=still;still();addEventListener('resize',still);let k=0;const iv=setInterval(()=>{still();if(++k>12)clearInterval(iv)},700);$('#fx').addEventListener('click',still);$$('#phone .scr').forEach((s,i)=>s.style.opacity=i===2?1:0)}
 else requestAnimationFrame(tick);
 addEventListener('resize',measure);addEventListener('load',measure);new ResizeObserver(measure).observe(document.body);document.fonts?.ready.then(measure);
 const ob=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');ob.unobserve(x.target)}}),{rootMargin:'0px 0px -8% 0px'});$$('.rv').forEach(e=>ob.observe(e));

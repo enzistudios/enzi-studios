@@ -3,7 +3,7 @@
 <title>Steelbuster</title>
 <meta name="claude:search" content="Steelbuster ist ein 3D-Flug-Actionspiel im Browser. Man fliegt als Held in einer Stahlrüstung durch eine Hafenstadt, schießt Drohnen ab, rettet Menschen von Dächern, zerstört Bomben und kämpft gegen den Riesenroboter von Baron Rost. Die KIs Silla und Sunday helfen per Funk. Mit Werkstatt, Lackierungen, Touch-, Maus- und Controller-Steuerung.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;900&family=Saira:wght@400;600&display=swap">
+<style>@font-face{font-family:'Saira';src:url(lib/saira-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}@font-face{font-family:'Saira';src:url(lib/saira-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}@font-face{font-family:'Saira Condensed';src:url(lib/saira-condensed-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}@font-face{font-family:'Saira Condensed';src:url(lib/saira-condensed-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}@font-face{font-family:'Saira Condensed';src:url(lib/saira-condensed-latin-900-normal.woff2) format('woff2');font-weight:900;font-display:swap}</style>
 <style>
 :root{--ink:#fff;--deep:#0d3a44;--deep2:#125361;--hot:#ff5a1f;--silla:#8df0ff;--sunday:#ffe14d}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -78,7 +78,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:-5px}button:disabled{
 <div id="tb"><div id="stick"><i></i></div><button id="tL">Strahl</button><button id="tR">Rakete<i></i></button><button id="tB">Boost</button><button id="tS">Schild</button><button id="tW">Welle<i></i></button><button id="tV">Sicht</button></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="lib/three-0.160.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id),T=window.THREE;

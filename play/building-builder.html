@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Building Builder</title>
 <meta name="claude:search" content="Building Builder (BB) ist ein 3D-Baukasten im Browser: Man setzt im Baumodus Wände, Fenster, Türen, Dächer, Kuppeln, Treppen, Möbel, Pflanzen und religiöse Zeichen auf ein Raster, färbt sie ein und läuft danach in der Ich-Perspektive durch das Gebäude. Mit Tageszeit, Licht und Schatten, Vorlagen wie einer kleinen Kirche und einem Wohnhaus, Rückgängig und Export. Ähnlich wie ein Bauspiel oder Gebäude-Editor.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>@font-face{font-family:'Atkinson Hyperlegible';src:url(lib/atkinson-hyperlegible-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}@font-face{font-family:'Atkinson Hyperlegible';src:url(lib/atkinson-hyperlegible-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}</style>
 <style>
 /* VOICE: ruhig, warm, werkstattartig – ein Baukasten, kein lautes Spiel.
    IDEA: Architektur-Baukasten: Raster aus Sandstein auf Wiese, Teile aus einem Katalog wie aus einer Bauhütte.
@@ -149,7 +148,7 @@ body.walk #top,body.walk #cat,body.walk #matbar,body.walk #hint{display:none}
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lib/three-0.128.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),D=Math.PI/180,PI=Math.PI;

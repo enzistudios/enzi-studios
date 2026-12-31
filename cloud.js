@@ -1,6 +1,8 @@
 /* eNZi Konto + Cloud-Spielstände. Firebase nur per REST, kein SDK. */
 (()=>{'use strict';
 const noop=()=>Promise.resolve(),API=window.EnziCloud={ready:false,before:noop,after:noop};
+/* Eingebettet (ENZI_EMBED, z.B. Cave Builder): nur das Konto. Spielstände gleicht allein die Webseite ab. */
+const EMB=!!window.ENZI_EMBED,BASE=(()=>{try{return new URL('.',document.currentScript.src).href}catch{return''}})();
 const CF=window.ENZI_FIREBASE||{},KEY=String(CF.apiKey||'').trim(),DB=String(CF.databaseURL||'').trim().replace(/\/+$/,'');
 if(!KEY||!DB)return;
 const AUTH=String(CF.authBase||'https://identitytoolkit.googleapis.com').replace(/\/+$/,''),TOK=String(CF.tokenBase||'https://securetoken.googleapis.com').replace(/\/+$/,'');
@@ -63,15 +65,18 @@ async function auth(op,body,headers){const{r,b}=await http(AUTH+'/v1/accounts:'+
 
 /* ---------- Sitzung: dauerhaft nur Refresh-Token, uid, Name, E-Mail ---------- */
 const loadS=()=>{const s=parse(get(A_KEY));return s&&s.uid&&s.rt?{rt:s.rt,uid:s.uid,name:s.name||'',email:s.email||'',via:s.via||''}:null};
-let S=loadS(),notice='',refreshing=null;
+let S=loadS(),notice='',hush=false,told;
+/* Schnittstelle nach außen: nie mit Refresh-Token. on() meldet An-, Abmelden, Kontowechsel und neuen Namen, auch aus anderen Fenstern. */
+const subs=new Set(),who=()=>S&&!hush?{uid:S.uid,name:S.name,email:S.email,via:S.via||'password'}:null;
+const tell=()=>{const u=who(),k=u?u.uid+'\n'+u.name+'\n'+u.email:'';if(k===told)return;told=k;for(const f of[...subs])setTimeout(()=>{try{f(who())}catch{}})};
 const keepS=()=>set(A_KEY,S&&JSON.stringify({rt:S.rt,uid:S.uid,name:S.name,email:S.email,via:S.via||undefined}));
 const alive=s=>{if(!S||S.uid!==s.uid)throw err('gone')};
 const open=(b,name,via)=>{S={via:via||'',uid:b.localId,rt:b.refreshToken,name:name||b.displayName||'',email:b.email||'',id:b.idToken,exp:Date.now()+(+b.expiresIn||3600)*1000};notice='';keepS();button();return S};
 const drop=msg=>{S=null;notice=msg||'';set(A_KEY,null);button()};
 function token(s,force){if(!force&&s.id&&s.exp-60000>Date.now())return Promise.resolve(s.id);
- return refreshing||=(async()=>{const{r,b}=await http(TOK+'/v1/token?key='+encodeURIComponent(KEY),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:s.rt}).toString()});
+ return s.ref||=(async()=>{const{r,b}=await http(TOK+'/v1/token?key='+encodeURIComponent(KEY),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:s.rt}).toString()});
   if(!r.ok||!b){const e=fail(r,b);if((e.code==='expired'||e.code==='blocked')&&S===s)drop(say(e));throw e}
-  s.id=b.id_token;s.exp=Date.now()+(+b.expires_in||3600)*1000;if(b.refresh_token&&b.refresh_token!==s.rt){s.rt=b.refresh_token;if(S===s)keepS()}return s.id})().finally(()=>refreshing=null)}
+  s.id=b.id_token;s.exp=Date.now()+(+b.expires_in||3600)*1000;if(b.refresh_token&&b.refresh_token!==s.rt){s.rt=b.refresh_token;if(S===s)keepS()}return s.id})().finally(()=>s.ref=null)}
 async function db(s,method,path,o={}){for(let n=0;;n++){const id=await token(s,n>0);
  const{r,b}=await http(DB+'/'+path.split('/').map(encodeURIComponent).join('/')+'.json?auth='+encodeURIComponent(id),{method,headers:o.headers||{},body:o.body,quiet:o.quiet,keepalive:!!o.keep});
  if(r.ok)return{b,e:r.headers.get('ETag')};
@@ -159,8 +164,8 @@ async function naming(s,first){if(first){const{b}=await db(s,'GET','enziUsers/'+
 const SOC={google:['Google','<path fill="#4285f4" d="M23.500 12.270c0-.8-.07-1.570-.2-2.310H12v4.370h6.450a5.520 5.520 0 0 1-2.390 3.620v3h3.870c2.260-2.090 3.570-5.160 3.570-8.680z"/><path fill="#34a853" d="M12 24c3.240 0 5.950-1.070 7.930-2.910l-3.870-3c-1.070.72-2.440 1.150-4.060 1.150-3.120 0-5.770-2.110-6.710-4.950H1.290v3.110A12 12 0 0 0 12 24z"/><path fill="#fbbc05" d="M5.290 14.290a7.200 7.200 0 0 1 0-4.580V6.600H1.290a12 12 0 0 0 0 10.800z"/><path fill="#ea4335" d="M12 4.760c1.760 0 3.340.6 4.590 1.790l3.430-3.430C17.940 1.190 15.240 0 12 0A12 12 0 0 0 1.290 6.600l4 3.110C6.230 6.870 8.880 4.760 12 4.760z"/>'],
  github:['GitHub','<path fill="#fff" d="M12 .5a12 12 0 0 0-3.790 23.390c.6.11.82-.26.82-.58v-2.030c-3.340.73-4.040-1.610-4.040-1.610-.55-1.390-1.340-1.760-1.340-1.760-1.090-.75.080-.73.080-.73 1.210.09 1.840 1.240 1.840 1.240 1.070 1.840 2.810 1.310 3.500 1 .11-.78.42-1.310.76-1.610-2.670-.3-5.470-1.330-5.470-5.930 0-1.310.47-2.380 1.240-3.220-.12-.31-.54-1.530.12-3.180 0 0 1.010-.32 3.300 1.230a11.500 11.500 0 0 1 6.010 0c2.290-1.550 3.300-1.230 3.300-1.230.66 1.650.24 2.870.12 3.180.77.84 1.240 1.910 1.240 3.220 0 4.610-2.810 5.620-5.490 5.920.43.37.82 1.100.82 2.220v3.290c0 .32.22.7.83.58A12 12 0 0 0 12 .5z"/>'],
  facebook:['Facebook','<path fill="#1877f2" d="M24 12a12 12 0 1 0-13.880 11.850v-8.380H7.080V12h3.040V9.360c0-3.010 1.790-4.670 4.530-4.670 1.310 0 2.690.23 2.690.23v2.950h-1.520c-1.490 0-1.950.93-1.950 1.870V12h3.330l-.53 3.470h-2.800v8.380A12 12 0 0 0 24 12z"/>']};
-const ON=(CF.authDomain&&Array.isArray(CF.providers)?CF.providers:[]).filter(p=>SOC[p]);let socJs;
-const loadSoc=()=>socJs||=new Promise((y,n)=>{if(window.EnziSocial)return y();const e=document.createElement('script');e.src='social.js?v=53225e12';e.onload=()=>y();e.onerror=()=>{socJs=null;e.remove();n(err('offline'))};document.head.append(e)});
+const WEB=!EMB||(/^https?:$/.test(location.protocol)&&!window.CBApp&&/^((www\.)?enzistudios\.fun|localhost|127\.0\.0\.1)$/.test(location.hostname)),ALL=(CF.authDomain&&Array.isArray(CF.providers)?CF.providers:[]).filter(p=>SOC[p]),ON=WEB?ALL:[];let socJs;
+const loadSoc=()=>socJs||=new Promise((y,n)=>{if(window.EnziSocial)return y();const e=document.createElement('script');e.src=BASE+'social.js?v=53225e12';e.onload=()=>y();e.onerror=()=>{socJs=null;e.remove();n(err('offline'))};document.head.append(e)});
 async function popup(p){await loadSoc();try{return await window.EnziSocial(p,CF)}catch(e){const c=String(e?.code||'').replace('auth/','');
  throw err({'popup-closed-by-user':'cancel','cancelled-popup-request':'cancel','user-cancelled':'cancel','popup-blocked':'popup','account-exists-with-different-credential':'other','network-request-failed':'offline','user-disabled':'blocked','too-many-requests':'many','operation-not-allowed':'nosoc','unauthorized-domain':'nosoc','configuration-not-found':'nosoc'}[c]||'server',c)}}
 async function social(b){const p=b.dataset.soc,all=[...D.querySelectorAll('[data-soc],form .main')];if(b.getAttribute('aria-busy'))return;error('');for(const x of all)x.disabled=true;b.setAttribute('aria-busy','true');
@@ -174,23 +179,24 @@ let D,view='',mail='',answer=null;
 const X='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>';
 const when=t=>{if(!t)return'';const d=new Date(+t),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),z=Math.round((day(n)-day(d))/864e5),h=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
  return(z===0?'Heute':z===1?'Gestern':d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}))+', '+h+' Uhr'};
-const button=()=>{const b=$('acct');if(!b)return;b.hidden=false;const t=S?S.name||S.email.split('@')[0]||'Konto':'Anmelden';b.textContent=t;b.classList.toggle('in',!!S);b.setAttribute('aria-haspopup','dialog');S?b.setAttribute('aria-label','Konto von '+t):b.removeAttribute('aria-label')};
+const button=()=>{tell();const b=$('acct');if(!b)return;b.hidden=false;const t=S?S.name||S.email.split('@')[0]||'Konto':'Anmelden';b.textContent=t;b.classList.toggle('in',!!S);b.setAttribute('aria-haspopup','dialog');S?b.setAttribute('aria-label','Konto von '+t):b.removeAttribute('aria-label')};
 const field=(id,label,type,ac,o={})=>`<div class="f"><label for="ac-${id}">${label}</label><div class="i"><input id="ac-${id}" name="${id}" type="${type}" autocomplete="${ac}" required ${o.a||''} value="${esc(o.v)}" aria-describedby="${o.h?'ac-'+id+'-h ':''}ac-err">${type==='password'?`<button type="button" class="eye" data-eye aria-controls="ac-${id}" aria-pressed="false">Zeigen</button>`:''}</div>${o.h?`<small id="ac-${id}-h">${o.h}</small>`:''}</div>`;
 const mailF=()=>field('email','E-Mail','email','email',{v:mail,a:'inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254"'});
 const ERR='<p class="err" id="ac-err" role="alert"></p>',go=t=>`<button class="btn main" type="submit">${t}</button>`,lk=(v,t)=>`<button type="button" class="lk" data-go="${v}">${t}</button>`;
-const socB=()=>ON.length?`<div class="soc${ON.length>1?' s'+ON.length:''}">${ON.map(p=>`<button type="button" data-soc="${p}" aria-label="Mit ${SOC[p][0]} anmelden"><svg viewBox="0 0 24 24" aria-hidden="true">${SOC[p][1]}</svg><span>${ON.length>1?SOC[p][0]:'Mit '+SOC[p][0]+' anmelden'}</span></button>`).join('')}</div><div class="or"><span>oder mit E-Mail</span></div>`:'';
+const socB=()=>ON.length?`<div class="soc${ON.length>1?' s'+ON.length:''}">${ON.map(p=>`<button type="button" data-soc="${p}" aria-label="Mit ${SOC[p][0]} anmelden"><svg viewBox="0 0 24 24" aria-hidden="true">${SOC[p][1]}</svg><span>${ON.length>1?SOC[p][0]:'Mit '+SOC[p][0]+' anmelden'}</span></button>`).join('')}</div><div class="or"><span>oder mit E-Mail</span></div>`:ALL.length?`<p>Mit ${SOC[ALL[0]][0]} anmelden geht nur auf enzistudios.fun.</p>`:'';
 const V={
- login:()=>`<h2 id="ach">Anmelden</h2><p>Spiel auf jedem Gerät dort weiter, wo du aufgehört hast.</p>${socB()}<form novalidate>${mailF()}${field('password','Passwort','password','current-password')}${ERR}${go('Anmelden')}</form><div class="alt">${lk('forgot','Passwort vergessen')}<span>Neu hier? ${lk('signup','Konto erstellen')}</span></div>`,
- signup:()=>`<h2 id="ach">Konto erstellen</h2><p>Deine Spielstände liegen dann sicher in der Cloud.</p>${socB()}<form novalidate>${field('name','Spielername','text','nickname',{a:'maxlength="20" spellcheck="false"'})}${mailF()}${field('password','Passwort','password','new-password',{h:'Mindestens 6 Zeichen',a:'minlength="6"'})}${ERR}${go('Konto erstellen')}</form><small class="note">Gespeichert werden Name, E-Mail und Spielstände bei Google Firebase. Du kannst dein Konto jederzeit löschen. <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a></small><div class="alt"><span>Schon dabei? ${lk('login','Anmelden')}</span></div>`,
+ login:()=>`<h2 id="ach">Anmelden</h2><p>${EMB?'Mit deinem Konto von enzistudios.fun hast du Freunde und Figuren auf jedem Gerät. Alte Builder-Konten gelten nicht mehr.':'Spiel auf jedem Gerät dort weiter, wo du aufgehört hast.'}</p>${socB()}<form novalidate>${mailF()}${field('password','Passwort','password','current-password')}${ERR}${go('Anmelden')}</form><div class="alt">${lk('forgot','Passwort vergessen')}<span>Neu hier? ${lk('signup','Konto erstellen')}</span></div>`,
+ signup:()=>`<h2 id="ach">Konto erstellen</h2><p>${EMB?'Ein Konto für enzistudios.fun und alle Spiele dort.':'Deine Spielstände liegen dann sicher in der Cloud.'}</p>${socB()}<form novalidate>${field('name','Spielername','text','nickname',{a:'maxlength="20" spellcheck="false"'})}${mailF()}${field('password','Passwort','password','new-password',{h:'Mindestens 6 Zeichen',a:'minlength="6"'})}${ERR}${go('Konto erstellen')}</form><small class="note">${EMB?'Gespeichert werden Name, E-Mail, Freunde und Figuren bei Google Firebase.':'Gespeichert werden Name, E-Mail und Spielstände bei Google Firebase.'} Du kannst dein Konto jederzeit löschen. <a href="${BASE}datenschutz.html" target="_blank" rel="noopener">Datenschutz</a></small><div class="alt"><span>Schon dabei? ${lk('login','Anmelden')}</span></div>`,
  forgot:()=>`<h2 id="ach">Passwort vergessen</h2><p>Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p><form novalidate>${mailF()}${ERR}${go('Link schicken')}</form><div class="alt">${lk('login','Zurück zur Anmeldung')}</div>`,
  sent:()=>`<h2 id="ach">Schau in dein Postfach</h2><p>Falls es zu <b>${esc(mail)}</b> ein Konto gibt, ist der Link unterwegs. Sieh auch im Spam-Ordner nach.</p><button type="button" class="btn main" data-go="login">Zurück zur Anmeldung</button>`,
- account:()=>`<h2 id="ach" class="nm">${esc(S.name||'Dein Konto')}</h2><p class="ml">${esc(S.email)}</p><ul class="gs">${Object.keys(GAMES).map(g=>`<li data-g="${g}"><b>${esc(GAMES[g].n)}</b><span>Wird geprüft</span></li>`).join('')}</ul>${ERR}<button type="button" class="btn main" data-do="save">Jetzt speichern</button><div class="alt">${`<button type="button" class="lk" data-do="logout">Abmelden</button>`}${lk('remove','Konto löschen').replace('lk"','lk bad"')}</div>`,
- remove:()=>`<h2 id="ach">Konto löschen</h2><p>Dein Konto und alle Spielstände in der Cloud werden endgültig gelöscht. Die Spielstände auf diesem Gerät bleiben.</p>${S.via&&SOC[S.via]?`${ERR}<button type="button" class="btn main danger" data-soc="${S.via}">Mit ${SOC[S.via][0]} bestätigen und löschen</button><div class="alt">${lk('account','Abbrechen')}</div>`:`<form novalidate><input type="email" name="user" autocomplete="username" value="${esc(S.email)}" hidden readonly>${field('password','Passwort zur Bestätigung','password','current-password')}${ERR}<button class="btn main danger" type="submit">Endgültig löschen</button></form><div class="alt">${lk('account','Abbrechen')}</div>`}`,
- gone:()=>`<h2 id="ach">Konto gelöscht</h2><p>Deine Cloud-Spielstände sind weg. Auf diesem Gerät kannst du einfach weiterspielen.</p><button type="button" class="btn main" data-close>Fertig</button>`};
+ pwsent:()=>`<h2 id="ach">Schau in dein Postfach</h2><p>Der Link für ein neues Passwort ist unterwegs. Danach meldest du dich neu an.</p><button type="button" class="btn main" data-close>Fertig</button>`,
+ account:()=>EMB?`<h2 id="ach" class="nm">${esc(S.name||'Dein Konto')}</h2><p class="ml">${esc(S.email)}</p><p>Dieses Konto gilt für enzistudios.fun und alle Spiele dort.</p>${ERR}<button type="button" class="btn main" data-close>Fertig</button><div class="alt"><button type="button" class="lk" data-do="logout">Abmelden</button>${S.via?'':'<button type="button" class="lk" data-do="pw">Passwort ändern</button>'}${lk('remove','Konto löschen').replace('lk"','lk bad"')}</div>`:`<h2 id="ach" class="nm">${esc(S.name||'Dein Konto')}</h2><p class="ml">${esc(S.email)}</p><ul class="gs">${Object.keys(GAMES).map(g=>`<li data-g="${g}"><b>${esc(GAMES[g].n)}</b><span>Wird geprüft</span></li>`).join('')}</ul>${ERR}<button type="button" class="btn main" data-do="save">Jetzt speichern</button><div class="alt">${`<button type="button" class="lk" data-do="logout">Abmelden</button>`}${lk('remove','Konto löschen').replace('lk"','lk bad"')}</div>`,
+ remove:()=>`<h2 id="ach">Konto löschen</h2><p>Dein Konto, alle Spielstände in der Cloud und dein Profil im Dungeon Tile Builder werden endgültig gelöscht. Was auf diesem Gerät liegt, bleibt.</p>${S.via&&SOC[S.via]?`${ERR}<button type="button" class="btn main danger" data-soc="${S.via}">Mit ${SOC[S.via][0]} bestätigen und löschen</button><div class="alt">${lk('account','Abbrechen')}</div>`:`<form novalidate><input type="email" name="user" autocomplete="username" value="${esc(S.email)}" hidden readonly>${field('password','Passwort zur Bestätigung','password','current-password')}${ERR}<button class="btn main danger" type="submit">Endgültig löschen</button></form><div class="alt">${lk('account','Abbrechen')}</div>`}`,
+ gone:()=>`<h2 id="ach">Konto gelöscht</h2><p>${EMB?'Deine Daten in der Cloud sind weg. Ohne Konto kannst du einfach weiterbauen.':'Deine Cloud-Spielstände sind weg. Auf diesem Gerät kannst du einfach weiterspielen.'}</p><button type="button" class="btn main" data-close>Fertig</button>`};
 function show(v,focus=true){if(!S&&(v==='account'||v==='remove'))v='login';if(S&&['login','signup','forgot','sent'].includes(v))v='account';
  view=v;D.querySelector('.in').innerHTML=V[v]();D.classList.remove('q');D.querySelector('.x').hidden=false;if(!D.open)D.showModal();D.scrollTop=0;
  if(v==='login'&&notice){error(notice);notice=''}
- if(v==='account')list();if(D.querySelector('[data-soc]'))loadSoc().catch(()=>{});if(focus)focusIn()}
+ if(v==='account'&&!EMB)list();if(D.querySelector('[data-soc]'))loadSoc().catch(()=>{});if(focus)focusIn()}
 const focusIn=()=>{const i=[...D.querySelectorAll('.in input:not([hidden])')],t=i.find(x=>!x.value)||i[0];if(t)return t.focus();const h=$('ach');h.tabIndex=-1;h.focus()};
 const error=(t,f)=>{const e=$('ac-err');if(e)e.textContent=t;for(const i of D.querySelectorAll('input'))i.removeAttribute('aria-invalid');if(f){const i=$('ac-'+f);i?.setAttribute('aria-invalid','true');i?.focus()}};
 const row=(g,t,k)=>{const l=D.querySelector(`li[data-g="${g}"]`);if(!l)return;const s=l.querySelector('span');s.textContent=t;s.className=k||'';l.querySelector('button')?.remove();
@@ -205,11 +211,17 @@ const SUBMIT={
  async login(v){open(await auth('signInWithPassword',{email:v.email,password:v.password,returnSecureToken:true}));await enter()},
  async signup(v){const b=await auth('signUp',{email:v.email,password:v.password,returnSecureToken:true});const s=open({...b,email:b.email||v.email},v.name);s.np=1;
   await Promise.allSettled([auth('update',{idToken:b.idToken,displayName:v.name,returnSecureToken:false}),naming(s)]);await enter()},
- async forgot(v){try{await auth('sendOobCode',{requestType:'PASSWORD_RESET',email:v.email},{'X-Firebase-Locale':'de'})}catch(e){if(!/^(EMAIL_NOT_FOUND|USER_NOT_FOUND|USER_DISABLED)/.test(e.message))throw e}show('sent')},
+ async forgot(v){try{await auth('sendOobCode',{requestType:'PASSWORD_RESET',email:v.email},{'X-Firebase-Locale':window.EnziLang?.lang||'de'})}catch(e){if(!/^(EMAIL_NOT_FOUND|USER_NOT_FOUND|USER_DISABLED)/.test(e.message))throw e}show('sent')},
  async remove(v){const o=S;const b=await auth('signInWithPassword',{email:o.email,password:v.password,returnSecureToken:true});if(b.localId!==o.uid)throw err('login');await wipe(b,o.name);show('gone')}};
-async function wipe(b,name,via){await lock(async()=>{const s=open(b,name,via);await db(s,'DELETE','enziSaves/'+s.uid,{quiet:true});await db(s,'DELETE','enziUsers/'+s.uid,{quiet:true});await auth('delete',{idToken:s.id});
-   edit(m=>{delete m.u[s.uid];for(const k in m.p)if(k.startsWith(s.uid+'/'))delete m.p[k]});for(const g in GAMES)issues[g]='';drop()})}
-async function enter(){for(const g in GAMES)issues[g]='';if(S&&!S.name)await naming(S).catch(()=>{});await syncAll(false);if(D.open)show('account')}
+/* Vor dem Löschen überall abmelden, sonst schreibt ein offenes Fenster die Daten gleich wieder. Klappt es nicht, gilt die Anmeldung weiter. */
+async function wipe(b,name,via){await lock(async()=>{const s=open(b,name,via);hush=true;tell();set(A_KEY,null);
+  try{await wait(300);for(const p of['cave/presence/','cave/users/'])try{await db(s,'DELETE',p+s.uid,{quiet:true})}catch(e){if(e.code!=='denied')throw e} /* denied = Regeln für cave/ fehlen noch, dann liegt dort auch nichts */
+   await db(s,'DELETE','enziSaves/'+s.uid,{quiet:true});await db(s,'DELETE','enziUsers/'+s.uid,{quiet:true});await auth('delete',{idToken:s.id})}
+  catch(e){hush=false;if(S===s)keepS();button();throw e}
+  hush=false;edit(m=>{delete m.u[s.uid];for(const k in m.p)if(k.startsWith(s.uid+'/'))delete m.p[k]});for(const g in GAMES)issues[g]='';drop()})}
+const inform=()=>{try{if(parent!==window)parent.EnziCloud?.sync?.()}catch{}}; /* anderer Ursprung (App, Datei): nichts zu tun */
+async function enter(){if(EMB){if(S&&!S.name)await naming(S).catch(()=>{});inform();if(D.open)D.close();return}
+ for(const g in GAMES)issues[g]='';if(S&&!S.name)await naming(S).catch(()=>{});await syncAll(false);if(D.open)show('account')}
 async function submit(f){const v=Object.fromEntries(new FormData(f));if(v.email!=null)mail=v.email=v.email.trim();if(v.name!=null)v.name=v.name.trim();
  if(v.name==='')return error('Gib einen Spielernamen ein.','name');
  if(v.email!=null&&!/^\S+@\S+\.\S+$/.test(v.email))return error(v.email?TXT.mail:'Gib deine E-Mail-Adresse ein.','email');
@@ -219,7 +231,9 @@ async function submit(f){const v=Object.fromEntries(new FormData(f));if(v.email!
 async function act(b){const k=b.dataset.do;
  if(k==='save'||b.dataset.pick){busy(b,1,'Speichert');error('');const e=await syncAll(true,b.dataset.pick);if(!D.open)return;const held=Object.keys(GAMES).some(g=>issues[g]&&(!b.dataset.pick||g===b.dataset.pick));show('account',false);
   const m=D.querySelector('[data-do=save]');if(!m)return;m.focus();if(e)error(e.code==='offline'?TXT.offline:say(e));else if(!held){m.textContent='Alles gespeichert';setTimeout(()=>{if(m.isConnected)m.textContent='Jetzt speichern'},2200)}}
- if(k==='logout'){busy(b,1);await Promise.race([syncAll(false),wait(LIMIT)]);drop();mail='';for(const g in GAMES)issues[g]='';show('login')}}
+ if(k==='pw'){busy(b,1);error('');try{await auth('sendOobCode',{requestType:'PASSWORD_RESET',email:S.email},{'X-Firebase-Locale':window.EnziLang?.lang||'de'});show('pwsent')}catch(e){busy(b,0);error(say(e))}}
+ if(k==='logout'){busy(b,1);await logout();EMB?D.close():show('login')}}
+async function logout(){const s=S;if(!s)return;if(!EMB)await Promise.race([syncAll(false),wait(LIMIT)]);if(S&&S!==s)return;drop();mail='';for(const g in GAMES)issues[g]=''}
 function askUser(kind,g,L,lt,C,ct){
  const was=D.open&&view!=='ask'?view:'',card=(a,t,time,p,tag)=>`<button type="button" class="card" data-a="${a}"><b>${t}</b>${tag?'<i>Neuer</i>':''}<span>${esc(time||'Zeit unbekannt')}</span><span>${esc(p?info(g,p):'')}</span></button>`;
  const f=kind==='foreign';view='ask';asking++;D.classList.add('q');D.querySelector('.x').hidden=true;
@@ -238,12 +252,20 @@ function build(){D=document.createElement('dialog');D.id='acd';D.setAttribute('a
  document.addEventListener('click',e=>{if(e.target.closest?.('#acct'))show(S?'account':'login')});button()}
 
 const safe=f=>async g=>{try{await f(g)}catch{if(cur&&cur.game===g&&f===before)cur.started=true}};
-function init(){try{build();API.before=safe(before);API.after=safe(after);API.ready=true;
+Object.assign(API,{open(v){show(v||(S?'account':'login'))},close(){if(D.open&&!answer)D.close()},user:who,logout,on(f){subs.add(f);return()=>subs.delete(f)},
+ /* Kurzlebiges Token für die Datenbank. uid: nur, wenn dieses Konto noch angemeldet ist. force: neu holen, wenn der Server das alte ablehnt. */
+ async token(uid,force){const s=S;if(!s||hush||(uid&&s.uid!==uid))throw err('gone');const t=await token(s,force);alive(s);if(hush)throw err('gone');return t},
+ /* Eingebettetes Fenster hat angemeldet: Spielstände der Webseite abgleichen */
+ sync(){if(EMB)return;const n=loadS();if(n&&(!S||S.uid!==n.uid)){S=n;button()}if(S)syncAll(false).catch(()=>{})}});
+const onStore=e=>{if(e.key!==A_KEY||hush)return;const n=loadS();if(n&&S&&n.uid===S.uid){S.rt=n.rt;S.name=n.name;return button()}S=n;button();if(D.open&&!answer){if(EMB&&S)D.close();else show(S?'account':'login',false)}};
+function init(){if(EMB)try{build();addEventListener('storage',onStore);API.ready=true;
+ const f=new FontFace('Mona','url('+BASE+'img/mona.woff2)',{weight:'200 900',stretch:'75% 125%'});document.fonts.add(f);return}catch{return}
+ try{build();API.before=safe(before);API.after=safe(after);API.ready=true;
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&cur){const c=cur;setTimeout(()=>play(c,true),30)}});
  addEventListener('pagehide',()=>{leaving=true;flush()});addEventListener('pageshow',()=>leaving=false);
  $('plf')?.addEventListener('load',()=>{try{$('plf').contentWindow.addEventListener('pagehide',()=>{if(leaving)flush()})}catch{}});
  addEventListener('online',()=>{cur?play(cur):catchUp()});
- addEventListener('storage',e=>{if(e.key!==A_KEY)return;const n=loadS();if(n&&S&&n.uid===S.uid){S.rt=n.rt;S.name=n.name;return button()}S=n;button();if(D.open&&!answer)show(S?'account':'login',false)});
+ addEventListener('storage',onStore);
  setTimeout(catchUp,CF.tick?300:2500)}catch{API.ready=false}}
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',init):init();
 })();

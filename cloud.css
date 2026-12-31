@@ -48,3 +48,4 @@ html:has(#acd[open]){overflow:hidden}
  #acd[open]{animation:acIn .36s var(--out,ease-out)}#acd[open]::backdrop{animation:acBg .2s}@keyframes acIn{from{opacity:0;transform:translateY(26px)}}@keyframes acBg{from{opacity:0}}
  #cst[data-s=busy]::before{animation:acP 1s ease-in-out infinite alternate}@keyframes acP{to{opacity:.3}}}
 @media(prefers-reduced-motion:reduce){#acd *,#acd,#cst::before{transition:none!important;animation:none!important}}
+#acd .note a{color:#fff;text-underline-offset:3px;white-space:nowrap}

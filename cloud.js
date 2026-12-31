@@ -46,6 +46,7 @@ async function http(url,o={},ms=20000){const c=new AbortController(),t=setTimeou
   if(o.quiet&&r.ok){r.body?.cancel().catch(()=>{});return{r,b:null}}
   return{r,b:parse(await r.text())}}catch{throw err('offline')}finally{clearTimeout(t)}}
 const TXT={
+ popup:'Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und tippe noch einmal.',other:'Zu dieser E-Mail gibt es schon ein Konto. Melde dich so an wie beim ersten Mal.',nosoc:'Diese Anmeldung ist gerade nicht aktiviert.',wrong:'Das ist ein anderes Konto. Nimm das, mit dem du hier angemeldet bist.',
  login:'E-Mail oder Passwort stimmt nicht.',exists:'Für diese E-Mail gibt es schon ein Konto. Melde dich an oder setz dein Passwort zurück.',
  many:'Zu viele Versuche. Warte ein paar Minuten und probier es dann noch einmal.',offline:'Keine Verbindung. Prüf dein Internet und versuch es noch einmal.',
  disabled:'Die Anmeldung ist auf dieser Seite gerade nicht aktiviert.',weak:'Das Passwort braucht mindestens 6 Zeichen.',mail:'Diese E-Mail-Adresse sieht nicht richtig aus.',
@@ -61,11 +62,11 @@ async function auth(op,body,headers){const{r,b}=await http(AUTH+'/v1/accounts:'+
  if(!r.ok||!b)throw fail(r,b);return b}
 
 /* ---------- Sitzung: dauerhaft nur Refresh-Token, uid, Name, E-Mail ---------- */
-const loadS=()=>{const s=parse(get(A_KEY));return s&&s.uid&&s.rt?{rt:s.rt,uid:s.uid,name:s.name||'',email:s.email||''}:null};
+const loadS=()=>{const s=parse(get(A_KEY));return s&&s.uid&&s.rt?{rt:s.rt,uid:s.uid,name:s.name||'',email:s.email||'',via:s.via||''}:null};
 let S=loadS(),notice='',refreshing=null;
-const keepS=()=>set(A_KEY,S&&JSON.stringify({rt:S.rt,uid:S.uid,name:S.name,email:S.email}));
+const keepS=()=>set(A_KEY,S&&JSON.stringify({rt:S.rt,uid:S.uid,name:S.name,email:S.email,via:S.via||undefined}));
 const alive=s=>{if(!S||S.uid!==s.uid)throw err('gone')};
-const open=(b,name)=>{S={uid:b.localId,rt:b.refreshToken,name:name||b.displayName||'',email:b.email||'',id:b.idToken,exp:Date.now()+(+b.expiresIn||3600)*1000};notice='';keepS();button();return S};
+const open=(b,name,via)=>{S={via:via||'',uid:b.localId,rt:b.refreshToken,name:name||b.displayName||'',email:b.email||'',id:b.idToken,exp:Date.now()+(+b.expiresIn||3600)*1000};notice='';keepS();button();return S};
 const drop=msg=>{S=null;notice=msg||'';set(A_KEY,null);button()};
 function token(s,force){if(!force&&s.id&&s.exp-60000>Date.now())return Promise.resolve(s.id);
  return refreshing||=(async()=>{const{r,b}=await http(TOK+'/v1/token?key='+encodeURIComponent(KEY),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:s.rt}).toString()});
@@ -150,8 +151,23 @@ function flush(){const c=cur;if(!c||!c.started||!S||c.state==='hold'||c.state===
 /* Liegengebliebenes nachreichen (nur eigene, geänderte Stände, ohne Rückfrage) */
 function catchUp(){const s=S;if(!s)return;const M=meta();for(const g in GAMES){const m=M.u[s.uid]?.[g];if(m&&M.own[g]===s.uid&&local(g).h!==m.h&&!running(g))lock(()=>running(g)||sync(g,s)).catch(()=>{})}
  if(s.np||!s.name)naming(s).catch(()=>{})}
-async function naming(s){if(s.np){await db(s,'PUT','enziUsers/'+s.uid+'/name',{body:JSON.stringify(s.name),quiet:true});s.np=0}
+async function naming(s,first){if(first){const{b}=await db(s,'GET','enziUsers/'+s.uid+'/name');if(typeof b==='string'){if(S===s){s.name=b;keepS();button()}return}if(!s.name)return;s.np=1}
+ if(s.np){await db(s,'PUT','enziUsers/'+s.uid+'/name',{body:JSON.stringify(s.name),quiet:true});s.np=0}
  else{const{b}=await db(s,'GET','enziUsers/'+s.uid+'/name');if(typeof b==='string'&&S===s){s.name=b;keepS();button()}}}
+
+/* ---------- Google, GitHub, Facebook: Anmeldefenster kommt aus social.js, wird erst bei Bedarf geladen ---------- */
+const SOC={google:['Google','<path fill="#4285f4" d="M23.500 12.270c0-.8-.07-1.570-.2-2.310H12v4.370h6.450a5.520 5.520 0 0 1-2.390 3.620v3h3.870c2.260-2.090 3.570-5.160 3.570-8.680z"/><path fill="#34a853" d="M12 24c3.240 0 5.950-1.070 7.930-2.910l-3.870-3c-1.070.72-2.440 1.150-4.060 1.150-3.120 0-5.770-2.110-6.710-4.950H1.290v3.110A12 12 0 0 0 12 24z"/><path fill="#fbbc05" d="M5.290 14.290a7.200 7.200 0 0 1 0-4.580V6.600H1.290a12 12 0 0 0 0 10.800z"/><path fill="#ea4335" d="M12 4.760c1.760 0 3.340.6 4.590 1.790l3.430-3.430C17.940 1.190 15.240 0 12 0A12 12 0 0 0 1.290 6.600l4 3.110C6.230 6.870 8.880 4.760 12 4.760z"/>'],
+ github:['GitHub','<path fill="#fff" d="M12 .5a12 12 0 0 0-3.790 23.390c.6.11.82-.26.82-.58v-2.030c-3.340.73-4.040-1.610-4.040-1.610-.55-1.390-1.340-1.760-1.340-1.760-1.090-.75.080-.73.080-.73 1.210.09 1.840 1.240 1.840 1.240 1.070 1.840 2.810 1.310 3.500 1 .11-.78.42-1.310.76-1.610-2.670-.3-5.470-1.330-5.470-5.930 0-1.310.47-2.380 1.240-3.220-.12-.31-.54-1.530.12-3.180 0 0 1.010-.32 3.300 1.230a11.500 11.500 0 0 1 6.010 0c2.290-1.550 3.300-1.230 3.300-1.230.66 1.650.24 2.870.12 3.180.77.84 1.240 1.910 1.240 3.220 0 4.610-2.810 5.620-5.490 5.920.43.37.82 1.100.82 2.220v3.290c0 .32.22.7.83.58A12 12 0 0 0 12 .5z"/>'],
+ facebook:['Facebook','<path fill="#1877f2" d="M24 12a12 12 0 1 0-13.880 11.850v-8.380H7.080V12h3.040V9.360c0-3.010 1.790-4.670 4.530-4.670 1.310 0 2.690.23 2.690.23v2.950h-1.520c-1.490 0-1.950.93-1.950 1.870V12h3.330l-.53 3.470h-2.800v8.380A12 12 0 0 0 24 12z"/>']};
+const ON=(CF.authDomain&&Array.isArray(CF.providers)?CF.providers:[]).filter(p=>SOC[p]);let socJs;
+const loadSoc=()=>socJs||=new Promise((y,n)=>{if(window.EnziSocial)return y();const e=document.createElement('script');e.src='social.js';e.onload=()=>y();e.onerror=()=>{socJs=null;e.remove();n(err('offline'))};document.head.append(e)});
+async function popup(p){await loadSoc();try{return await window.EnziSocial(p,CF)}catch(e){const c=String(e?.code||'').replace('auth/','');
+ throw err({'popup-closed-by-user':'cancel','cancelled-popup-request':'cancel','user-cancelled':'cancel','popup-blocked':'popup','account-exists-with-different-credential':'other','network-request-failed':'offline','user-disabled':'blocked','too-many-requests':'many','operation-not-allowed':'nosoc','unauthorized-domain':'nosoc','configuration-not-found':'nosoc'}[c]||'server',c)}}
+async function social(b){const p=b.dataset.soc,all=[...D.querySelectorAll('[data-soc],form .main')];if(b.getAttribute('aria-busy'))return;error('');for(const x of all)x.disabled=true;b.setAttribute('aria-busy','true');
+ const free=()=>{for(const x of all)x.disabled=false;b.removeAttribute('aria-busy')};
+ try{const u=await popup(p);if(view==='remove'){if(!S||u.localId!==S.uid)throw err('wrong');await wipe(u,S.name,p);show('gone');return}
+  const s=open(u,u.displayName.trim().slice(0,20),p);naming(s,1).catch(()=>{});await enter()}
+ catch(e){if(!b.isConnected)return;free();if(e.code!=='cancel')error(say(e))}}
 
 /* ---------- Oberfläche ---------- */
 let D,view='',mail='',answer=null;
@@ -162,18 +178,19 @@ const button=()=>{const b=$('acct');if(!b)return;b.hidden=false;const t=S?S.name
 const field=(id,label,type,ac,o={})=>`<div class="f"><label for="ac-${id}">${label}</label><div class="i"><input id="ac-${id}" name="${id}" type="${type}" autocomplete="${ac}" required ${o.a||''} value="${esc(o.v)}" aria-describedby="${o.h?'ac-'+id+'-h ':''}ac-err">${type==='password'?`<button type="button" class="eye" data-eye aria-controls="ac-${id}" aria-pressed="false">Zeigen</button>`:''}</div>${o.h?`<small id="ac-${id}-h">${o.h}</small>`:''}</div>`;
 const mailF=()=>field('email','E-Mail','email','email',{v:mail,a:'inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254"'});
 const ERR='<p class="err" id="ac-err" role="alert"></p>',go=t=>`<button class="btn main" type="submit">${t}</button>`,lk=(v,t)=>`<button type="button" class="lk" data-go="${v}">${t}</button>`;
+const socB=()=>ON.length?`<div class="soc${ON.length>1?' s'+ON.length:''}">${ON.map(p=>`<button type="button" data-soc="${p}" aria-label="Mit ${SOC[p][0]} anmelden"><svg viewBox="0 0 24 24" aria-hidden="true">${SOC[p][1]}</svg><span>${ON.length>1?SOC[p][0]:'Mit '+SOC[p][0]+' anmelden'}</span></button>`).join('')}</div><div class="or"><span>oder mit E-Mail</span></div>`:'';
 const V={
- login:()=>`<h2 id="ach">Anmelden</h2><p>Spiel auf jedem Gerät dort weiter, wo du aufgehört hast.</p><form novalidate>${mailF()}${field('password','Passwort','password','current-password')}${ERR}${go('Anmelden')}</form><div class="alt">${lk('forgot','Passwort vergessen')}<span>Neu hier? ${lk('signup','Konto erstellen')}</span></div>`,
- signup:()=>`<h2 id="ach">Konto erstellen</h2><p>Deine Spielstände liegen dann sicher in der Cloud.</p><form novalidate>${field('name','Spielername','text','nickname',{a:'maxlength="20" spellcheck="false"'})}${mailF()}${field('password','Passwort','password','new-password',{h:'Mindestens 6 Zeichen',a:'minlength="6"'})}${ERR}${go('Konto erstellen')}</form><small class="note">Gespeichert werden Name, E-Mail und Spielstände bei Google Firebase. Du kannst dein Konto jederzeit löschen.</small><div class="alt"><span>Schon dabei? ${lk('login','Anmelden')}</span></div>`,
+ login:()=>`<h2 id="ach">Anmelden</h2><p>Spiel auf jedem Gerät dort weiter, wo du aufgehört hast.</p>${socB()}<form novalidate>${mailF()}${field('password','Passwort','password','current-password')}${ERR}${go('Anmelden')}</form><div class="alt">${lk('forgot','Passwort vergessen')}<span>Neu hier? ${lk('signup','Konto erstellen')}</span></div>`,
+ signup:()=>`<h2 id="ach">Konto erstellen</h2><p>Deine Spielstände liegen dann sicher in der Cloud.</p>${socB()}<form novalidate>${field('name','Spielername','text','nickname',{a:'maxlength="20" spellcheck="false"'})}${mailF()}${field('password','Passwort','password','new-password',{h:'Mindestens 6 Zeichen',a:'minlength="6"'})}${ERR}${go('Konto erstellen')}</form><small class="note">Gespeichert werden Name, E-Mail und Spielstände bei Google Firebase. Du kannst dein Konto jederzeit löschen.</small><div class="alt"><span>Schon dabei? ${lk('login','Anmelden')}</span></div>`,
  forgot:()=>`<h2 id="ach">Passwort vergessen</h2><p>Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p><form novalidate>${mailF()}${ERR}${go('Link schicken')}</form><div class="alt">${lk('login','Zurück zur Anmeldung')}</div>`,
  sent:()=>`<h2 id="ach">Schau in dein Postfach</h2><p>Falls es zu <b>${esc(mail)}</b> ein Konto gibt, ist der Link unterwegs. Sieh auch im Spam-Ordner nach.</p><button type="button" class="btn main" data-go="login">Zurück zur Anmeldung</button>`,
  account:()=>`<h2 id="ach" class="nm">${esc(S.name||'Dein Konto')}</h2><p class="ml">${esc(S.email)}</p><ul class="gs">${Object.keys(GAMES).map(g=>`<li data-g="${g}"><b>${esc(GAMES[g].n)}</b><span>Wird geprüft</span></li>`).join('')}</ul>${ERR}<button type="button" class="btn main" data-do="save">Jetzt speichern</button><div class="alt">${`<button type="button" class="lk" data-do="logout">Abmelden</button>`}${lk('remove','Konto löschen').replace('lk"','lk bad"')}</div>`,
- remove:()=>`<h2 id="ach">Konto löschen</h2><p>Dein Konto und alle Spielstände in der Cloud werden endgültig gelöscht. Die Spielstände auf diesem Gerät bleiben.</p><form novalidate><input type="email" name="user" autocomplete="username" value="${esc(S.email)}" hidden readonly>${field('password','Passwort zur Bestätigung','password','current-password')}${ERR}<button class="btn main danger" type="submit">Endgültig löschen</button></form><div class="alt">${lk('account','Abbrechen')}</div>`,
+ remove:()=>`<h2 id="ach">Konto löschen</h2><p>Dein Konto und alle Spielstände in der Cloud werden endgültig gelöscht. Die Spielstände auf diesem Gerät bleiben.</p>${S.via&&SOC[S.via]?`${ERR}<button type="button" class="btn main danger" data-soc="${S.via}">Mit ${SOC[S.via][0]} bestätigen und löschen</button><div class="alt">${lk('account','Abbrechen')}</div>`:`<form novalidate><input type="email" name="user" autocomplete="username" value="${esc(S.email)}" hidden readonly>${field('password','Passwort zur Bestätigung','password','current-password')}${ERR}<button class="btn main danger" type="submit">Endgültig löschen</button></form><div class="alt">${lk('account','Abbrechen')}</div>`}`,
  gone:()=>`<h2 id="ach">Konto gelöscht</h2><p>Deine Cloud-Spielstände sind weg. Auf diesem Gerät kannst du einfach weiterspielen.</p><button type="button" class="btn main" data-close>Fertig</button>`};
 function show(v,focus=true){if(!S&&(v==='account'||v==='remove'))v='login';if(S&&['login','signup','forgot','sent'].includes(v))v='account';
  view=v;D.querySelector('.in').innerHTML=V[v]();D.classList.remove('q');D.querySelector('.x').hidden=false;if(!D.open)D.showModal();D.scrollTop=0;
  if(v==='login'&&notice){error(notice);notice=''}
- if(v==='account')list();if(focus)focusIn()}
+ if(v==='account')list();if(D.querySelector('[data-soc]'))loadSoc().catch(()=>{});if(focus)focusIn()}
 const focusIn=()=>{const i=[...D.querySelectorAll('.in input:not([hidden])')],t=i.find(x=>!x.value)||i[0];if(t)return t.focus();const h=$('ach');h.tabIndex=-1;h.focus()};
 const error=(t,f)=>{const e=$('ac-err');if(e)e.textContent=t;for(const i of D.querySelectorAll('input'))i.removeAttribute('aria-invalid');if(f){const i=$('ac-'+f);i?.setAttribute('aria-invalid','true');i?.focus()}};
 const row=(g,t,k)=>{const l=D.querySelector(`li[data-g="${g}"]`);if(!l)return;const s=l.querySelector('span');s.textContent=t;s.className=k||'';l.querySelector('button')?.remove();
@@ -189,9 +206,9 @@ const SUBMIT={
  async signup(v){const b=await auth('signUp',{email:v.email,password:v.password,returnSecureToken:true});const s=open({...b,email:b.email||v.email},v.name);s.np=1;
   await Promise.allSettled([auth('update',{idToken:b.idToken,displayName:v.name,returnSecureToken:false}),naming(s)]);await enter()},
  async forgot(v){try{await auth('sendOobCode',{requestType:'PASSWORD_RESET',email:v.email},{'X-Firebase-Locale':'de'})}catch(e){if(!/^(EMAIL_NOT_FOUND|USER_NOT_FOUND|USER_DISABLED)/.test(e.message))throw e}show('sent')},
- async remove(v){const o=S;const b=await auth('signInWithPassword',{email:o.email,password:v.password,returnSecureToken:true});if(b.localId!==o.uid)throw err('login');
-  await lock(async()=>{const s=open(b,o.name);await db(s,'DELETE','enziSaves/'+s.uid,{quiet:true});await db(s,'DELETE','enziUsers/'+s.uid,{quiet:true});await auth('delete',{idToken:s.id});
-   edit(m=>{delete m.u[s.uid];for(const k in m.p)if(k.startsWith(s.uid+'/'))delete m.p[k]});for(const g in GAMES)issues[g]='';drop()});show('gone')}};
+ async remove(v){const o=S;const b=await auth('signInWithPassword',{email:o.email,password:v.password,returnSecureToken:true});if(b.localId!==o.uid)throw err('login');await wipe(b,o.name);show('gone')}};
+async function wipe(b,name,via){await lock(async()=>{const s=open(b,name,via);await db(s,'DELETE','enziSaves/'+s.uid,{quiet:true});await db(s,'DELETE','enziUsers/'+s.uid,{quiet:true});await auth('delete',{idToken:s.id});
+   edit(m=>{delete m.u[s.uid];for(const k in m.p)if(k.startsWith(s.uid+'/'))delete m.p[k]});for(const g in GAMES)issues[g]='';drop()})}
 async function enter(){for(const g in GAMES)issues[g]='';if(S&&!S.name)await naming(S).catch(()=>{});await syncAll(false);if(D.open)show('account')}
 async function submit(f){const v=Object.fromEntries(new FormData(f));if(v.email!=null)mail=v.email=v.email.trim();if(v.name!=null)v.name=v.name.trim();
  if(v.name==='')return error('Gib einen Spielernamen ein.','name');
@@ -216,7 +233,7 @@ function build(){D=document.createElement('dialog');D.id='acd';D.setAttribute('a
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a)answer?.(b.dataset.a);else if('close'in b.dataset)D.close();else if(b.dataset.go){const i=$('ac-email');if(i)mail=i.value.trim();show(b.dataset.go)}
   else if('eye'in b.dataset){const i=$(b.getAttribute('aria-controls')),on=i.type==='password';i.type=on?'text':'password';b.textContent=on?'Verbergen':'Zeigen';b.setAttribute('aria-pressed',on);i.focus()}
-  else if(b.dataset.do||b.dataset.pick)act(b)});
+  else if(b.dataset.soc)social(b);else if(b.dataset.do||b.dataset.pick)act(b)});
  D.addEventListener('cancel',e=>{if(answer){e.preventDefault();answer('later')}});D.addEventListener('close',()=>{if(answer)answer('later');else if(!D.open){view='';D.querySelector('.in').textContent=''}});
  document.addEventListener('click',e=>{if(e.target.closest?.('#acct'))show(S?'account':'login')});button()}
 

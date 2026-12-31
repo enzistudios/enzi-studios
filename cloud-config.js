@@ -1,3 +1,2 @@
-/* Firebase-Projekt eintragen. Beide Werte sind öffentlich gedacht, geschützt wird über database-rules.json.
-   Solange etwas leer ist, bleibt das Konto-System komplett unsichtbar. */
-window.ENZI_FIREBASE={apiKey:'',databaseURL:''};
+/* Öffentliche Kennung des Firebase-Projekts enzistudios. Kein Geheimnis: Der Schutz liegt in den Datenbank-Regeln. */
+window.ENZI_FIREBASE={apiKey:'AIzaSyDU9hUF8igRB_DldCv5vOc9Eh4cswhpWqU',databaseURL:'https://enzistudios-default-rtdb.europe-west1.firebasedatabase.app'};

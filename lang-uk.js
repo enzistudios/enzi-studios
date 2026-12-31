@@ -602,5 +602,9 @@ EnziLang.add('uk',{
 "Touch, Maus oder Tastatur": "Дотик, миша або клавіатура",
 "Unser neues Putzspiel, exklusiv für die Plate Station 5. Und für jeden Browser.": "Наша нова гра про прибирання, ексклюзивно для Plate Station 5. І для будь-якого браузера.",
 "Wisch alles weg, bevor die Zeit um ist. Wer schnell putzt, bekommt drei Sterne.": "Витри все, поки не вийшов час. Хто прибирає швидко, отримує три зірки.",
-"Sterne {n}": "Зірки {n}"
+"Sterne {n}": "Зірки {n}",
+"Erschienen": "Вийшло",
+"Geplant": "Заплановано",
+"Beta": "Бета",
+"Bild {n}": "Зображення {n}"
 });

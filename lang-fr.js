@@ -602,5 +602,9 @@ EnziLang.add('fr',{
 "Touch, Maus oder Tastatur": "Tactile, souris ou clavier",
 "Unser neues Putzspiel, exklusiv für die Plate Station 5. Und für jeden Browser.": "Notre nouveau jeu de ménage, en exclusivité sur Plate Station 5. Et sur tous les navigateurs.",
 "Wisch alles weg, bevor die Zeit um ist. Wer schnell putzt, bekommt drei Sterne.": "Essuie tout avant la fin du temps. Si tu nettoies vite, tu gagnes trois étoiles.",
-"Sterne {n}": "Étoiles {n}"
+"Sterne {n}": "Étoiles {n}",
+"Erschienen": "Sorti",
+"Geplant": "Prévu",
+"Beta": "Bêta",
+"Bild {n}": "Image {n}"
 });

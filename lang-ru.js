@@ -602,5 +602,9 @@ EnziLang.add('ru',{
 "Touch, Maus oder Tastatur": "Касания, мышь или клавиатура",
 "Unser neues Putzspiel, exklusiv für die Plate Station 5. Und für jeden Browser.": "Наша новая игра про уборку, эксклюзивно для Plate Station 5. И для любого браузера.",
 "Wisch alles weg, bevor die Zeit um ist. Wer schnell putzt, bekommt drei Sterne.": "Сотри всё, пока не вышло время. Кто убирает быстро, получает три звезды.",
-"Sterne {n}": "Звёзды {n}"
+"Sterne {n}": "Звёзды {n}",
+"Erschienen": "Вышло",
+"Geplant": "Запланировано",
+"Beta": "Бета",
+"Bild {n}": "Изображение {n}"
 });

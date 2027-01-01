@@ -606,5 +606,8 @@ EnziLang.add('pl',{
 "Erschienen": "Wydane",
 "Geplant": "Planowane",
 "Beta": "Beta",
-"Bild {n}": "Zdjęcie {n}"
+"Bild {n}": "Zdjęcie {n}",
+"Jetzt spielen": "Zagraj teraz",
+"Spiel wird geladen": "Wczytywanie gry",
+"Das Spiel lässt sich gerade nicht laden. Prüf dein Internet und versuch es noch einmal.": "Nie można teraz wczytać gry. Sprawdź połączenie z internetem i spróbuj ponownie."
 });

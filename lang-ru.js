@@ -606,5 +606,8 @@ EnziLang.add('ru',{
 "Erschienen": "Вышло",
 "Geplant": "Запланировано",
 "Beta": "Бета",
-"Bild {n}": "Изображение {n}"
+"Bild {n}": "Изображение {n}",
+"Jetzt spielen": "Играть сейчас",
+"Spiel wird geladen": "Игра загружается",
+"Das Spiel lässt sich gerade nicht laden. Prüf dein Internet und versuch es noch einmal.": "Сейчас не удаётся загрузить игру. Проверь интернет и попробуй ещё раз."
 });

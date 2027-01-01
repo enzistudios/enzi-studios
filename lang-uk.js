@@ -606,5 +606,8 @@ EnziLang.add('uk',{
 "Erschienen": "Вийшло",
 "Geplant": "Заплановано",
 "Beta": "Бета",
-"Bild {n}": "Зображення {n}"
+"Bild {n}": "Зображення {n}",
+"Jetzt spielen": "Грати зараз",
+"Spiel wird geladen": "Гра завантажується",
+"Das Spiel lässt sich gerade nicht laden. Prüf dein Internet und versuch es noch einmal.": "Зараз не вдається завантажити гру. Перевір інтернет і спробуй ще раз."
 });

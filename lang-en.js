@@ -606,5 +606,8 @@ EnziLang.add('en',{
 "Erschienen": "Released",
 "Geplant": "Planned",
 "Beta": "Beta",
-"Bild {n}": "Picture {n}"
+"Bild {n}": "Picture {n}",
+"Jetzt spielen": "Play now",
+"Spiel wird geladen": "Loading game",
+"Das Spiel lässt sich gerade nicht laden. Prüf dein Internet und versuch es noch einmal.": "The game can’t be loaded right now. Check your internet connection and try again."
 });

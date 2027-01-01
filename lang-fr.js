@@ -606,5 +606,8 @@ EnziLang.add('fr',{
 "Erschienen": "Sorti",
 "Geplant": "Prévu",
 "Beta": "Bêta",
-"Bild {n}": "Image {n}"
+"Bild {n}": "Image {n}",
+"Jetzt spielen": "Jouer maintenant",
+"Spiel wird geladen": "Chargement du jeu",
+"Das Spiel lässt sich gerade nicht laden. Prüf dein Internet und versuch es noch einmal.": "Impossible de charger le jeu pour le moment. Vérifie ta connexion internet et réessaie."
 });

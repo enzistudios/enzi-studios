@@ -19,7 +19,7 @@ const setV=(i,v)=>{i.value=v;i._count?.()};
 const LINK='Eine Adresse mit https:// oder ein Bereich dieser Seite, zum Beispiel #store';
 const linkIn=()=>el('input',{type:'text',inputmode:'url',maxlength:300,autocapitalize:'none',spellcheck:'false'});
 /* '' = kein Link, null = ungültig */
-const readLink=i=>{const v=i.value.trim();if(!v)return'';const l=E.link(v);return!l||(l[0]==='#'&&!document.getElementById(l.slice(1)))?null:l};
+const readLink=i=>{const v=i.value.trim();if(!v)return'';const l=E.link(v);return!l||(l[0]==='#'&&!document.getElementById(l.slice(1))&&!Object.values(E.data.posts).some(p=>p.web?.s===l.slice(1)))?null:l};
 const BADLINK='Dieser Link geht nicht. Nimm eine Adresse mit https:// oder einen Bereich, den es auf der Seite gibt, zum Beispiel #store.';
 const bad=(box,text,input)=>{for(const i of box.closest('.pa').querySelectorAll('[aria-invalid]'))i.removeAttribute('aria-invalid');box.textContent=text?T(text):'';if(text&&input){input.setAttribute('aria-invalid','true');input.focus()}};
 const note=t=>{if(ui)ui.foot.textContent=t?T(t):''};
@@ -93,6 +93,26 @@ function notesView(){const box=el('p',{cls:'err',role:'alert'}),list=el('ul',{cl
  const show=()=>{build();const s=snap();if(s!==base){base=s;for(const r of rows){const o=old(r);r.nt.value=o.note;if(r.ck)r.ck.checked=o.lock}}upd()};
  return{node:el('div',{},el('p',{style:'margin:0',text:T('Ein Hinweis erscheint auf der Übersicht und der Projektseite. „Gesperrt“ schaltet den Spielen-Knopf ab.')}),list,el('div',{style:'height:16px'}),box,el('div',{cls:'bt',style:'margin-top:4px'},go)),show}}
 
+/* ---------- Dateien: liegen auf unserem eigenen Dienst bei Cloudflare, in Stücken hochgeladen ---------- */
+const FILES=(window.ENZI_DATEIEN||'').replace(/\/+$/,''),FMAX=200*1048576;
+const FTXT={gross:'Die Datei ist zu groß. Bis 200 MB geht.',voll:'Der Speicher ist voll. Lösch zuerst alte Dateien.',name:'Diese Datei lässt sich nicht hochladen. Ist sie leer?',limit:'Für heute ist die Grenze beim Speicher erreicht. Morgen geht es weiter.',denied:'Dein Konto darf hier nichts hochladen.',offline:TXT.offline,gone:TXT.gone,stop:'Abgebrochen.'};
+const fsay=e=>T(FTXT[e?.code]||'Der Dateidienst antwortet gerade nicht richtig. Versuch es gleich noch einmal.'),fe=code=>Object.assign(new Error(code),{code});
+const mb=g=>g<1048576?Math.max(1,Math.round(g/1024))+' KB':(g/1048576).toLocaleString('de',{maximumFractionDigits:1})+' MB';
+/* XMLHttpRequest, weil nur das den Fortschritt beim Hochladen zeigt */
+async function fapi(method,path,body,job){const id=uid,t=await window.EnziCloud.token(id);if(job?.off)throw fe('stop');return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open(method,FILES+'/api/'+path);x.timeout=body instanceof Blob?600000:20000;x.setRequestHeader('Authorization','Bearer '+t);x.setRequestHeader('X-Uid',id);
+ if(body&&!(body instanceof Blob)){x.setRequestHeader('Content-Type','application/json');body=JSON.stringify(body)}
+ x.onload=()=>{let d=null;try{d=JSON.parse(x.responseText)}catch{}x.status===200&&d?ok(d):no(fe(d?.code||'server'))};x.onerror=x.ontimeout=()=>no(fe('offline'));x.onabort=()=>no(fe('stop'));if(job){job.x=x;x.upload.onprogress=e=>job.part?.(e.loaded)}x.send(body||null)})}
+async function upload(file,job){if(!file.size)throw fe('name');if(file.size>FMAX)throw fe('gross');const o={name:file.name,size:file.size},n=await fapi('POST','neu',o,job);
+ for(let i=0;i<n.teile;i++){const from=i*n.teil,b=file.slice(from,from+n.teil,'application/octet-stream');job.part=l=>job.show(Math.min(1,(from+l)/file.size));
+  for(let k=0;;k++)try{await fapi('PUT','teil/'+n.id+'/'+i,b,job);break}catch(e){if(k>=2||!['offline','server'].includes(e.code))throw e;await new Promise(r=>setTimeout(r,1500*(k+1)))}}
+ job.part=null;const d=await fapi('POST','fertig/'+n.id,o,job);return{...d,url:FILES+d.url}}
+let sending=0;
+/* Knopf mit Fortschritt. done bekommt {id,n,g,t,url} */
+function uploader(done){const inp=el('input',{type:'file'}),txt=el('span',{text:T('Datei hochladen')}),lab=el('label',{cls:'b'},inp,txt),bar=el('progress',{max:100,value:0,'aria-label':T('Fortschritt')}),st=el('span'),stop=btn('Abbrechen',''),run1=el('div',{cls:'up',hidden:true},bar,st,stop),box=el('p',{cls:'err',role:'alert'});
+ inp.onchange=async()=>{const f=inp.files[0];inp.value='';if(!f)return;box.textContent='';const job={show(p){const v=Math.floor(p*100);bar.value=v;st.textContent=v<100?v+' %':T('Wird gespeichert')}};stop.onclick=()=>{job.off=true;job.x?.abort()};lab.hidden=true;run1.hidden=false;job.show(0);sending++;let d;
+  try{d=await upload(f,job)}catch(e){box.textContent=fsay(e)}finally{sending--;lab.hidden=false;run1.hidden=true}if(d)done(d)};
+ return el('div',{cls:'ul'},lab,run1,box)}
+
 /* ---------- Bausteine für Projekte und Kategorien ---------- */
 const PLAT=['Browser','Windows','Android','iPhone','Mac','Linux','PlayStation 5','Plate Station 5','Xbox','Nintendo Switch','Roblox','VR'],COLORS=['#36d6ff','#6fb4ff','#8fa2ff','#c08bff','#ff5fd2','#ff4f86','#ff7a47','#ffb84d','#ffe066','#3ddc62'];
 const UP='<path d="M12 19V5M6 11l6-6 6 6"/>',DOWN='<path d="M12 5v14M6 13l6 6 6-6"/>',CROSS='<path d="M6 6l12 12M18 6L6 18"/>',GO='<path d="M9 5l7 7-7 7"/>',BACK='<path d="M15 5l-7 7 7 7"/>';
@@ -103,7 +123,7 @@ const swap=(a,i,j)=>{[a[i],a[j]]=[a[j],a[i]]},same=(a,b)=>JSON.stringify(a)===JS
 const group=(label,...kids)=>el('fieldset',{cls:'f'},el('legend',{text:T(label)}),...kids);
 /* Entwürfe liegen als Text unter enziDrafts, das nur Admins lesen können. Leere Felder werden nicht gespeichert. */
 const slim=p=>Object.fromEntries(Object.entries(p).filter(([,v])=>v!==''&&v!=null&&!(Array.isArray(v)&&!v.length)));
-const KEYS=['name','sub','text','cat','plat','version','status','color','img','pics','feats','btns','order','at'],pack=p=>JSON.stringify(slim(Object.fromEntries(KEYS.map(k=>[k,p[k]]))));
+const KEYS=['web','name','sub','text','cat','plat','version','status','color','img','pics','feats','btns','order','at'],pack=p=>JSON.stringify(slim(Object.fromEntries(KEYS.map(k=>[k,p[k]]))));
 /* Alle Kategorien mit allen Projekten, auch Entwürfe und Ausgeblendetes */
 const tree=()=>{const cats=E.model();for(const[id,p]of Object.entries(drafts))if(!E.data.posts[id])(cats.find(c=>c.id===p.cat)||cats[0]).all.push({...p,id,own:true,draft:true,order:p.order??2000});for(const c of cats)c.all.sort(by);return cats};
 const catPick=(cats,v)=>{const s=el('select');s.append(...cats.map(c=>el('option',{value:c.id,text:c.name+(c.hide?' (ausgeblendet)':'')})));s.value=v;if(s.selectedIndex<0)s.selectedIndex=0;return s};
@@ -127,7 +147,7 @@ function pairs(label,one,max,hint,make){let rows=[];const box=el('div',{cls:'pa2
   add.hidden=rows.length>=max;if(at!=null){const b=box.children[at].querySelectorAll('.ib');(b[k<0?0:1].disabled?b[k<0?1:0]:b[k<0?0:1]).focus()}};
  return{node:group(label,hint?el('small',{cls:'top',text:T(hint)}):null,box,add),rows:()=>rows,get:()=>rows.map(r=>r.get()),set(v){rows=v.map(x=>{const r=make();r.set(x);return r});draw()}}}
 const feat=()=>{const t=line(60),x=el('textarea',{maxlength:300,rows:2});return{t,x,nodes:[field('Titel',t),field('Text',x,{count:true})],get:()=>({t:t.value.trim(),x:x.value.trim()}),set(v){t.value=v.t;setV(x,v.x)}}};
-const link2=()=>{const t=line(40),u=linkIn();return{t,u,nodes:[field('Beschriftung',t),field('Link',u,{hint:LINK})],get:()=>({t:t.value.trim(),u:u.value.trim()}),set(v){t.value=v.t;u.value=v.u}}};
+const link2=()=>{const t=line(40),u=linkIn(),up=FILES&&uploader(d=>{u.value=d.url;if(!t.value.trim())t.value=/\.apk$/i.test(d.n)?'Für Android laden':/\.(exe|msi)$/i.test(d.n)?'Für Windows laden':'Herunterladen';const m=u.closest('form')?.querySelector('.ab .err');if(m)m.textContent='';changed(u)});return{t,u,nodes:[field('Beschriftung',t),field('Link',u,{hint:LINK+(up?'. Oder lade eine Datei hoch, dann trägt sich der Link selbst ein.':'')}),...(up?[up]:[])],get:()=>({t:t.value.trim(),u:u.value.trim()}),set(v){t.value=v.t;u.value=v.u}}};
 
 /* Bild auf dem Gerät verkleinern: längste Seite 1280, höchstens 250.000 Zeichen als data-URL. webp, sonst jpeg (Safari). */
 async function shrink(file){const url=URL.createObjectURL(file);try{const i=new Image();i.src=url;await i.decode();const w=i.naturalWidth,h=i.naturalHeight,c=el('canvas'),g=c.getContext('2d');if(!w||!h)throw 0;
@@ -147,6 +167,43 @@ function shots(label,max,box){let ids=[];const list=el('div',{cls:'sh'}),inp=el(
   busy--;add.removeAttribute('aria-busy');draw();changed(list)};
  return{node:group(label,list,add),get:()=>[...ids],set(v){ids=[...v];draw()}}}
 
+/* ---------- Webversion: ein Spiel als HTML-Datei oder ZIP, gepackt in der Datenbank ---------- */
+const HOST='enzistudios.fun/#',webErr=t=>Object.assign(new Error(t),{say:t});
+const slugOf=s=>s.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-+$/,'');
+const TYPE={html:'text/html',htm:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',avif:'image/avif',ico:'image/x-icon',mp3:'audio/mpeg',ogg:'audio/ogg',wav:'audio/wav',m4a:'audio/mp4',mp4:'video/mp4',webm:'video/webm',woff:'font/woff',woff2:'font/woff2',ttf:'font/ttf',otf:'font/otf',glb:'model/gltf-binary',gltf:'model/gltf+json',wasm:'application/wasm',txt:'text/plain',glsl:'text/plain'};
+const ext=p=>(/\.([a-z0-9]+)$/i.exec(p)?.[1]||'').toLowerCase(),isText=p=>/^(html?|m?js|css|json|svg|gltf|txt|glsl)$/.test(ext(p));
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+async function unpack(file){const B=new Uint8Array(await file.arrayBuffer()),v=new DataView(B.buffer),out=new Map();let e=B.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw webErr('Diese ZIP-Datei ist kaputt.');
+ let p=v.getUint32(e+16,true),sum=0;for(let n=v.getUint16(e+10,true);n--;){if(v.getUint32(p,true)!==0x02014b50)throw webErr('Diese ZIP-Datei ist kaputt.');const m=v.getUint16(p+10,true),c=v.getUint32(p+20,true),u=v.getUint32(p+24,true),l=v.getUint16(p+28,true),o=v.getUint32(p+42,true),name=new TextDecoder().decode(B.subarray(p+46,p+46+l)).replace(/\\/g,'/'),enc=v.getUint16(p+8,true)&1;p+=46+l+v.getUint16(p+30,true)+v.getUint16(p+32,true);
+  if(name.endsWith('/')||/(^|\/)(__MACOSX|\.)/.test(name))continue;if(enc)throw webErr('Diese ZIP-Datei hat ein Passwort. Pack sie ohne.');if((sum+=u)>6e7)throw webErr('Entpackt ist das zu groß für eine Webversion.');const d=o+30+v.getUint16(o+26,true)+v.getUint16(o+28,true),raw=new Blob([B.subarray(d,d+c)]);
+  if(m!==0&&m!==8)throw webErr('Diese ZIP-Datei ist anders gepackt als üblich. Pack sie noch einmal neu.');out.set(name,m?await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob():raw)}return out}
+/* Aus vielen Dateien eine: Verweise auf mitgelieferte Dateien werden durch ihren Inhalt ersetzt */
+async function bundle(files){let F=new Map();for(const f of files)/\.zip$/i.test(f.name)?(await unpack(f)).forEach((b,n)=>F.set(n,b)):F.set(f.name,f);
+ const pages=[...F.keys()].filter(n=>/\.html?$/i.test(n)).sort((a,b)=>a.split('/').length-b.split('/').length||!/index\.html?$/i.test(a)-!/index\.html?$/i.test(b)||(a<b?-1:1)),main=pages[0];if(!main)throw webErr('Da ist keine HTML-Datei dabei. Die brauche ich als Startseite.');if(pages.length>1&&!/(^|\/)index\.html?$/i.test(main))throw webErr('Mehrere HTML-Dateien: Nenn die Startseite index.html.');
+ const root=main.slice(0,main.lastIndexOf('/')+1);
+ /* Was die Startseite braucht, aber nicht dabei ist: liegt es schon bei den Spielen dieser Webseite (zum Beispiel lib/three-….min.js), wird es ergänzt */
+ const src=await new Response(F.get(main)).text(),miss=[];for(const[,tag,rest]of src.matchAll(/<(script|link|img|audio|video|source)\b([^>]*)>/gi)){const a=/(?:^|\s)(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(rest),u=a&&(a[1]??a[2]??a[3]).trim(),link=tag.toLowerCase()==='link';if(!u||/^([a-z][a-z0-9+.-]*:|\/\/|#)|[$`{]/i.test(u)||(link&&!/stylesheet|icon/i.test(rest)))continue;
+  let p;try{p=decodeURI(new URL(u,'http://x/'+root).pathname.slice(1))}catch{continue}if(F.has(p))continue;const r=p.startsWith(root)?await fetch(E.BASE+'play/'+encodeURI(p.slice(root.length))).catch(()=>null):null;if(r?.ok)F.set(p,await r.blob());else if(tag.toLowerCase()==='script')throw webErr('Dem Spiel fehlt die Datei '+u+'. Pack alle Dateien zusammen in eine ZIP und lade die hoch.');else if(!miss.includes(u))miss.push(u)}
+ const used=new Set([main]),done=new Map(),uri=async(n,st)=>{if(!done.has(n))done.set(n,'data:'+(TYPE[ext(n)]||'application/octet-stream')+';base64,'+await b64(isText(n)?new Blob([await text(n,st)]):F.get(n)));return done.get(n)};
+ const rel=(from,n)=>{const a=from.split('/').slice(0,-1),b=n.split('/');while(a.length&&b.length>1&&a[0]===b[0]){a.shift();b.shift()}return'../'.repeat(a.length)+b.join('/')};
+ async function text(n,st=[]){let s=await new Response(F.get(n)).text();for(const o of F.keys()){if(o===n||o===main||st.includes(o))continue;const names=[...new Set([rel(n,o),rel(main,o),...(o.startsWith(root)?['/'+o.slice(root.length)]:[])].flatMap(x=>[x,encodeURI(x)]))].filter(x=>s.includes(x));if(!names.length)continue;
+   const re=new RegExp('(["\'`(=]\\s*)(?:\\./)?(?:'+names.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?:[?#][^"\'`)\\s>]*)?(?=["\'`)\\s>])','g');if(!re.test(s))continue;used.add(o);const u=await uri(o,[...st,n]);s=s.replace(re,(m,a)=>a+u)}return s}
+ const html=await text(main);return{html,miss,main:main.split('/').pop(),left:[...F.keys()].filter(n=>!used.has(n)&&!/(^|\/)(readme|license)|\.(md|map)$/i.test(n))}}
+async function packWeb(files){const{html,main,left,miss}=await bundle(files),z=await new Response(new Blob([html]).stream().pipeThrough(new CompressionStream('gzip'))).blob(),d=await b64(z);if(d.length>E.WEBMAX)throw webErr('Das Spiel ist zu groß: gepackt '+mb(z.size)+', möglich sind 2,5 MB. Mach vor allem Bilder und Töne kleiner.');return{d,g:z.size,html,main,left,miss}}
+const freshWeb=new Map();
+/* Feld im Projekt: Datei wählen, Adresse festlegen, testen */
+function webField(name,box,post,onNew){let w=null,auto=true,file='';const inp=el('input',{type:'file',multiple:true,accept:'.html,.htm,.zip,.js,.css,.json,image/*,audio/*'}),txt=el('span'),lab=el('label',{cls:'b'},inp,txt),st=el('p',{cls:'ws'}),err=el('p',{cls:'err',role:'alert'}),slug=line(40,{autocapitalize:'none',spellcheck:'false'}),sf=field('Link zum Spielen',slug,{hint:'Nur kleine Buchstaben, Zahlen und Bindestriche.'}),url=el('span',{cls:'wu'});
+ slug.before(url);url.textContent=HOST;const test=btn('Testen','',()=>E.start(post().id,null,{name:name.value.trim()||T('Ohne Namen'),web:w})),copy=btn('Link kopieren','',async()=>{const l='https://'+HOST+slug.value;try{await navigator.clipboard.writeText(l);note(E.data.posts[post().id]?.web?.s===slug.value?'Link kopiert.':'Link kopiert. Er geht, sobald das Projekt veröffentlicht ist.')}catch{prompt(T('Link'),l)}}),rm=btn('Entfernen','bad',()=>{w=null;draw();inp.focus();changed(box2)});
+ const acts=el('div',{cls:'bt'},test,copy,rm),box2=el('div',{cls:'wf'},st,lab,err,sf,acts);
+ const draw=()=>{st.hidden=sf.hidden=acts.hidden=!w;txt.textContent=T(w?'Neue Fassung hochladen':'Spiel hochladen');if(w)st.textContent=(file?file+' · ':'Webversion ist dabei · ')+mb(w.g)};
+ name.addEventListener('input',()=>{if(w&&auto)slug.value=slugOf(name.value)});slug.addEventListener('input',()=>{auto=false;const p=slug.selectionStart,v=slug.value.toLowerCase().replace(/[^a-z0-9-]+/g,'-');if(v!==slug.value){slug.value=v;slug.setSelectionRange(p,p)}});
+ inp.onchange=async()=>{const fs=[...inp.files],mine=post();inp.value='';if(!fs.length)return;err.textContent='';busy++;lab.setAttribute('aria-busy','true');txt.textContent=T('Wird gepackt');
+  try{const r=await packWeb(fs);if(mine!==post())return;const id='w'+rnd(15);freshWeb.set(id,r.d);E.webs.set(id,Promise.resolve(r.html));w={id,g:r.g};file=r.main;if(!slug.value)slug.value=slugOf(name.value||r.main.replace(/\.\w+$/,''));const few=l=>l.slice(0,5).join(', ')+(l.length>5?' und '+(l.length-5)+' weitere':'');if(r.miss.length)err.textContent='Diese Dateien fehlen noch: '+few(r.miss)+'. Pack sie mit in die ZIP.';else if(r.left.length)err.textContent='Nicht gefunden, wo diese Dateien gebraucht werden: '+few(r.left)+'. Teste das Spiel, bevor du es veröffentlichst.';onNew();changed(box2)}
+  catch(e){err.textContent=e.say||'Diese Datei lässt sich nicht öffnen.'}finally{busy--;lab.removeAttribute('aria-busy');draw()}};
+ const taken=s=>!!document.getElementById(s)||/^[pk]-/.test(s)||s==='modl'||[...Object.entries(E.data.posts),...Object.entries(drafts)].some(([k,p])=>k!==post().id&&p.web?.s===s);
+ return{node:group('Webversion',el('small',{cls:'top',text:T('Dein Spiel als HTML-Datei, oder als ZIP mit allen Dateien. Wer den Link öffnet, spielt sofort.')}),box2),slug,get:()=>w?{id:w.id,s:slug.value.replace(/^-+|-+$/g,''),g:w.g}:null,set(v){w=v?{id:v.id,g:v.g}:null;file='';err.textContent='';slug.value=v?.s||'';auto=!v;draw()},
+  check(){if(!w)return'';const s=slug.value.replace(/^-+|-+$/g,'');return!E.ID.slug.test(s)?'Der Link zum Spielen braucht mindestens zwei Buchstaben oder Zahlen.':taken(s)?'Diesen Link gibt es schon. Nimm einen anderen Namen.':''}}}
+
 /* Zeilen mit Öffnen-Knopf und Pfeilen. Die Reihenfolge wird erst gesammelt und dann auf einmal veröffentlicht. */
 const items=(l,{tag,open,move,dot})=>el('ul',{cls:'it'},...l.map((x,i)=>{const o=el('button',{type:'button',cls:'op'+(x.off?' off':'')},dot?el('i',{style:'--k:'+(x.color||'#8a8a95')}):null,el('span',{},el('b',{text:x.name||T('Ohne Namen')}),el('small',{text:tag(x)})),svg('0 0 24 24',GO));o.onclick=()=>open(x);
  return el('li',{'data-i':x.id},o,ib('Nach oben: '+x.name,UP,()=>move(i,-1),{disabled:!i}),ib('Nach unten: '+x.name,DOWN,()=>move(i,1),{disabled:i===l.length-1}))}));
@@ -155,8 +212,8 @@ const orderBar=(box,save,drop)=>{const go=btn('Reihenfolge veröffentlichen','go
 
 /* Was noch nicht gespeichert ist: jede Ansicht meldet sich hier selbst */
 let guards=[],peek=null;const unsaved=()=>guards.some(g=>g.dirty());
-async function leave(list=guards){const l=list.filter(g=>g.dirty());if(!l.length)return true;if(!await ask('Änderungen verwerfen?',T('Du hast etwas geändert, das noch nicht gespeichert ist.'),'Verwerfen',true,null,'Weiter bearbeiten'))return false;l.forEach(g=>g.drop());return true}
-addEventListener('beforeunload',e=>{if(D&&unsaved())e.preventDefault()});
+async function leave(list=guards){if(sending&&!await ask('Hochladen abbrechen?',T('Eine Datei ist noch nicht fertig hochgeladen.'),'Trotzdem verlassen',true,null,'Weiter hochladen'))return false;const l=list.filter(g=>g.dirty());if(!l.length)return true;if(!await ask('Änderungen verwerfen?',T('Du hast etwas geändert, das noch nicht gespeichert ist.'),'Verwerfen',true,null,'Weiter bearbeiten'))return false;l.forEach(g=>g.drop());return true}
+addEventListener('beforeunload',e=>{if(D&&(sending||unsaved()))e.preventDefault()});
 /* Sicherung im Tab: Eingaben überleben Neuladen und einen abgelaufenen Login */
 const SAVE='enzi-admin-edit',store=v=>{try{v?sessionStorage.setItem(SAVE,v):sessionStorage.removeItem(SAVE);return true}catch{return false}};
 const backup=()=>{try{const b=JSON.parse(sessionStorage.getItem(SAVE));return b&&b.uid===uid&&b.state?b:null}catch{return null}};
@@ -166,12 +223,13 @@ function editor(done){let x=null,start='',tm=0,cardKey='',card;
  const box=el('p',{cls:'err',role:'alert'}),head=el('h3',{tabindex:-1}),info=el('p'),name=line(60),sub=line(80),text=el('textarea',{maxlength:4000,rows:6}),cat=el('select'),version=line(24),hide=el('input',{type:'checkbox'}),pv=el('div',{cls:'gr'});
  const plat=chips('Plattformen',PLAT,E.MAX.plat,'Eigene Plattform'),status=chips('Stand',E.STATUS,1,'Eigener Stand'),color=colors(),cover=shots('Titelbild',1,box),more=shots('Weitere Bilder',E.MAX.pics,box);
  const feats=pairs('Funktionen','Funktion',E.MAX.feats,'',feat),btns=pairs('Knöpfe','Knopf',E.MAX.btns,'Zum Beispiel „Herunterladen“ oder „Trailer ansehen“.',link2);
+ const web=webField(name,box,()=>x,()=>{const p=plat.get();if(!p.includes('Browser')&&p.length<E.MAX.plat)plat.set(['Browser',...p])});
  const own=el('div',{},color.node,cover.node,more.node,feats.node,btns.node),scan=el('p',{text:T('In einer anderen Kategorie erscheint der Hinweis auf MLVScan bei diesem Mod nicht mehr.')}),off=el('label',{cls:'ck'},hide,T('Auf der Seite ausblenden'));
  const pub=btn('Veröffentlichen','go',null,'submit'),dr=btn('Als Entwurf speichern','',()=>save(true)),rm=btn('Projekt löschen','bad',()=>remove()),back=btn('Auf Original zurücksetzen','bad',()=>reset());
- const f=el('form',{novalidate:true,cls:'adf'},ibBack(async()=>{if(await leave([api]))done()}),head,info,field('Name',name,{count:true}),field('Kurzzeile',sub,{count:true,hint:'Steht klein unter dem Namen, zum Beispiel „Kochspiel im Browser“.'}),field('Beschreibung',text,{count:true,hint:'Eine neue Zeile beginnt einen neuen Absatz.'}),field('Kategorie',cat),scan,plat.node,field('Version',version),status.node,own,off,
+ const f=el('form',{novalidate:true,cls:'adf'},ibBack(async()=>{if(await leave([api]))done()}),head,info,field('Name',name,{count:true}),field('Kurzzeile',sub,{count:true,hint:'Steht klein unter dem Namen, zum Beispiel „Kochspiel im Browser“.'}),field('Beschreibung',text,{count:true,hint:'Eine neue Zeile beginnt einen neuen Absatz.'}),field('Kategorie',cat),scan,web.node,plat.node,field('Version',version),status.node,own,off,
   el('div',{cls:'pv'},el('span',{text:T('Vorschau')}),pv,btn('Ganze Seite ansehen','',()=>full())),el('div',{cls:'bt end'},rm,back),el('div',{cls:'ab'},box,el('div',{cls:'bt'},pub,dr)));
- const get=()=>({name:name.value.trim(),sub:sub.value.trim(),text:text.value.trim(),cat:cat.value,plat:plat.get(),version:version.value.trim(),status:status.get()[0]||'',color:color.get(),img:cover.get()[0]||'',pics:more.get(),feats:feats.get(),btns:btns.get(),hide:hide.checked});
- const set=v=>{setV(name,v.name);setV(sub,v.sub);setV(text,v.text);cat.value=v.cat;if(cat.selectedIndex<0)cat.selectedIndex=0;plat.set(v.plat);version.value=v.version;status.set(v.status?[v.status]:[]);color.set(v.color);cover.set(v.img?[v.img]:[]);more.set(v.pics);feats.set(v.feats);btns.set(v.btns);hide.checked=!!v.hide};
+ const get=()=>({name:name.value.trim(),sub:sub.value.trim(),text:text.value.trim(),cat:cat.value,plat:plat.get(),version:version.value.trim(),status:status.get()[0]||'',color:color.get(),img:cover.get()[0]||'',pics:more.get(),feats:feats.get(),btns:btns.get(),hide:hide.checked,web:x?.own?web.get():null});
+ const set=v=>{web.set(v.web);setV(name,v.name);setV(sub,v.sub);setV(text,v.text);cat.value=v.cat;if(cat.selectedIndex<0)cat.selectedIndex=0;plat.set(v.plat);version.value=v.version;status.set(v.status?[v.status]:[]);color.set(v.color);cover.set(v.img?[v.img]:[]);more.set(v.pics);feats.set(v.feats);btns.set(v.btns);hide.checked=!!v.hide};
  const used=v=>[v.img,...v.pics].filter(Boolean);
  /* Nur neu bauen, wenn Bild oder Farbe wechseln, sonst flackert die Vorschau beim Tippen */
  const draw=()=>{const v=get(),k=JSON.stringify([x.id,v.color,v.img,v.name[0]]);scan.hidden=x.own||x.b.cat!=='mods'||v.cat==='mods';
@@ -179,22 +237,24 @@ function editor(done){let x=null,start='',tm=0,cardKey='',card;
   card.querySelector('b').textContent=v.name||(x.own?T('Ohne Namen'):x.b.name);card.querySelector(':scope>span').textContent=v.sub||(x.own?'':x.b.sub)};
  const keep=()=>{const b={uid,id:x.id,own:!!x.own,isNew:!!x.isNew,state:get()},p=[...fresh].filter(([id])=>used(b.state).includes(id));if(!store(JSON.stringify({...b,pics:p})))store(JSON.stringify({...b,pics:[]}))};
  f.addEventListener('input',()=>{draw();clearTimeout(tm);tm=setTimeout(()=>{if(x&&api.dirty())keep()},300)});
- const clear=()=>{clearTimeout(tm);store('');fresh.clear();x=null;start=''};
+ const clear=()=>{clearTimeout(tm);store('');fresh.clear();freshWeb.clear();x=null;start=''};
  /* So steht es in der Datenbank. null = Fehler, schon angezeigt */
  function own2(draft){for(const c of[plat,status])c.flush();const v=get();if(!draft&&!v.name)return bad(box,'Gib dem Projekt einen Namen.',name),null;
   for(const r of feats.rows())if(r.x.value.trim()&&!r.t.value.trim())return bad(box,'Diese Funktion braucht noch einen Titel.',r.t),null;
   for(const r of btns.rows()){const t=r.t.value.trim(),u=r.u.value.trim();if(!t&&!u)continue;if(!t)return bad(box,'Dieser Knopf braucht eine Beschriftung.',r.t),null;if(!readLink(r.u))return bad(box,u?BADLINK:'Dieser Knopf braucht einen Link.',r.u),null}
+  const we=web.check();if(we)return bad(box,we,web.slug),null;
   const c=tree().find(c=>c.id===v.cat);delete v.hide;
   return slim({...v,feats:v.feats.filter(a=>a.t).map(slim),btns:v.btns.filter(a=>a.t).map(a=>({t:a.t,u:E.link(a.u)})),order:x.cat===v.cat&&!x.isNew?x.order:last(c),at:x.at||Date.now()})}
  function over2(){for(const c of[plat,status])c.flush();const v=get(),b=x.b,o={};for(const k of['name','sub','text','version','status'])if(v[k]&&v[k]!==b[k])o[k]=v[k];if(v.plat.length&&!same([...v.plat].sort(),[...b.plat].sort()))o.plat=v.plat;if(v.cat!==b.cat)o.cat=v.cat;if(v.hide)o.hide=true;if(v.cat===x.cat&&x.over.order!=null)o.order=x.over.order;return o}
- async function save(draft){if(busy)return bad(box,'Das Bild wird noch verkleinert. Einen Moment.');bad(box,'');const o={},id=x.id,b=draft?dr:pub;let p;
+ async function save(draft){if(sending)return bad(box,'Eine Datei wird noch hochgeladen. Einen Moment.');if(busy)return bad(box,'Das Bild wird noch verkleinert. Einen Moment.');bad(box,'');const o={},id=x.id,b=draft?dr:pub;let p;
   if(x.own){p=own2(draft);if(!p)return;const now=used({pics:[],...p});for(const[k,d]of fresh)if(now.includes(k))o['enziMedia/'+k]=d;for(const k of x.had)if(!now.includes(k))o['enziMedia/'+k]=null;
+   const wn=p.web?.id;if(freshWeb.has(wn))o['enziWeb/'+wn]=freshWeb.get(wn);if(x.hadWeb&&x.hadWeb!==wn)o['enziWeb/'+x.hadWeb]=null;
    o['enziSite/posts/'+id]=draft?null:p;o['enziDrafts/'+id]=draft?pack(p):null}
   else{p=over2();o['enziSite/over/'+id]=Object.keys(p).length?p:null}
   const live=!!E.data.posts[id],n=p.name||x.name;
   if(draft?live&&!await ask('Zurück in die Entwürfe?',fill('„{t}“ verschwindet dann von der Seite. Du kannst es jederzeit wieder veröffentlichen.',{t:n}),'Als Entwurf speichern'):!await ask(x.own&&!live?'Projekt veröffentlichen?':'Änderungen veröffentlichen?',fill(p.hide?'„{t}“ ist danach für Besucher nicht mehr zu sehen.':'„{t}“ steht danach so für alle Besucher auf der Seite.',{t:n}),'Für alle veröffentlichen'))return;
-  if(await write(b,box,'PATCH','',o,draft?'Entwurf gespeichert. Nur Admins sehen ihn.':'Projekt veröffentlicht.')){clear();done(id)}}
- async function remove(){if(!await ask('Projekt löschen?',fill('„{t}“ wird mit allen Bildern endgültig gelöscht.',{t:name.value.trim()||T('Ohne Namen')}),'Endgültig löschen',true))return;const o={};for(const p of['enziSite/posts/','enziDrafts/','enziSite/projects/'])o[p+x.id]=null;for(const k of x.had)o['enziMedia/'+k]=null;if(await write(rm,box,'PATCH','',o,'Projekt gelöscht.')){clear();done()}}
+  if(await write(b,box,'PATCH','',o,draft?'Entwurf gespeichert. Nur Admins sehen ihn.':p.web?'Veröffentlicht. Spielen: '+HOST+p.web.s:'Projekt veröffentlicht.')){clear();done(id)}}
+ async function remove(){if(!await ask('Projekt löschen?',fill('„{t}“ wird mit allen Bildern endgültig gelöscht.',{t:name.value.trim()||T('Ohne Namen')}),'Endgültig löschen',true))return;const o={};for(const p of['enziSite/posts/','enziDrafts/','enziSite/projects/'])o[p+x.id]=null;for(const k of x.had)o['enziMedia/'+k]=null;if(x.hadWeb)o['enziWeb/'+x.hadWeb]=null;if(await write(rm,box,'PATCH','',o,'Projekt gelöscht.')){clear();done()}}
  async function reset(){if(!await ask('Auf Original zurücksetzen?',fill('Alle deine Änderungen an „{t}“ werden gelöscht, auch Kategorie und Platz in der Reihenfolge.',{t:x.name}),'Für alle zurücksetzen',true))return;const id=x.id;if(await write(back,box,'PATCH','',{['enziSite/over/'+id]:null},'Original wiederhergestellt.')){clear();done(id)}}
  /* Echte Projektseite mit den ungespeicherten Eingaben. Der Dialog geht so lange zu. */
  function full(){const v=get(),d=structuredClone(E.data),id=x.id,h=E.hash(),y=scrollY,pa=f.closest('.pa'),top=pa.scrollTop;
@@ -203,9 +263,9 @@ function editor(done){let x=null,start='',tm=0,cardKey='',card;
   peek=()=>{peek=null;bar.remove();E.view();E.show(E.hash());if(E.hash()===h)scrollTo({top:y,behavior:'instant'});if(uid&&D){D.showModal();pa.scrollTop=top}};
   D.close();E.view(d);E.show(id);document.body.append(bar);bar.lastChild.focus({preventScroll:true})}
  f.onsubmit=e=>{e.preventDefault();save(false)};
- const api={node:f,dirty:()=>!!x&&JSON.stringify(get())!==start,drop:()=>{clear();done()},open(t,state){note('');x=t;x.had=x.own&&!x.isNew?used(x):[];cardKey='';bad(box,'');cat.replaceChildren(...catPick(tree(),x.cat).childNodes);
+ const api={node:f,dirty:()=>!!x&&JSON.stringify(get())!==start,drop:()=>{clear();done()},open(t,state){note('');x=t;x.had=x.own&&!x.isNew?used(x):[];x.hadWeb=x.own&&!x.isNew?x.web?.id||'':'';cardKey='';bad(box,'');cat.replaceChildren(...catPick(tree(),x.cat).childNodes);
   const o=x.own?x:{...x,text:x.over.text||x.b.text,plat:x.over.plat||x.b.plat,version:x.over.version||x.b.version,status:x.over.status||x.b.status,img:'',pics:[],feats:[],btns:[]};
-  own.hidden=!x.own;off.hidden=x.own;dr.hidden=!x.own;rm.hidden=!x.own||x.isNew;back.hidden=x.own||!Object.keys(x.over).length;head.textContent=x.isNew?T('Neues Projekt'):x.name||T('Ohne Namen');pub.textContent=T(x.own&&(x.isNew||x.draft)?'Veröffentlichen':'Änderungen veröffentlichen');
+  own.hidden=web.node.hidden=!x.own;off.hidden=x.own;dr.hidden=!x.own;rm.hidden=!x.own||x.isNew;back.hidden=x.own||!Object.keys(x.over).length;head.textContent=x.isNew?T('Neues Projekt'):x.name||T('Ohne Namen');pub.textContent=T(x.own&&(x.isNew||x.draft)?'Veröffentlichen':'Änderungen veröffentlichen');
   info.textContent=T(x.own?x.draft?'Entwurf. Besucher sehen ihn erst, wenn du ihn veröffentlichst.':x.isNew?'Nur der Name ist Pflicht. Alles andere kannst du später ergänzen.':'Für alle sichtbar.':'Eingebautes Projekt. Die Animation bleibt, wie sie ist. Leere Felder zeigen wieder das Original.');
   set(o);start=JSON.stringify(get());if(state)set(state);draw();requestAnimationFrame(()=>{f.closest('.pa').scrollTop=0;head.focus({preventScroll:true})})}};
  return api}
@@ -230,7 +290,7 @@ function projectsTab(){let ids={};const box=el('p',{cls:'err',role:'alert'}),lis
   bar.hidden=!order.dirty()&&!box.textContent;bar.lastChild.hidden=!order.dirty()}
  /* Gesicherte Eingaben wieder in das Formular holen */
  function resume(b){for(const[id,d]of Array.isArray(b.pics)?b.pics:[])if(E.ID.pic.test(id)&&E.okPic(d))newPic(id,d);const p=tree().flatMap(c=>c.all).find(p=>p.id===b.id);if(!p&&!(b.own&&E.ID.post.test(b.id))){store('');return paint()}
-  const s=E.cleanPost(b.state),had=p?.own?[p.img,...p.pics]:[],ok=i=>fresh.has(i)||had.includes(i);edit(p?{...p}:blank(b.id),{...s,btns:(b.state.btns||[]).map(v=>({t:String(v?.t||''),u:String(v?.u||'')})),feats:(b.state.feats||[]).map(v=>({t:String(v?.t||''),x:String(v?.x||'')})),img:ok(s.img)?s.img:'',pics:s.pics.filter(ok),hide:b.state.hide===true})}
+  const s=E.cleanPost(b.state),had=p?.own?[p.img,...p.pics]:[],ok=i=>fresh.has(i)||had.includes(i);edit(p?{...p}:blank(b.id),{...s,btns:(b.state.btns||[]).map(v=>({t:String(v?.t||''),u:String(v?.u||'')})),feats:(b.state.feats||[]).map(v=>({t:String(v?.t||''),x:String(v?.x||'')})),img:ok(s.img)?s.img:'',web:s.web&&(freshWeb.has(s.web.id)||p?.web?.id===s.web.id)?s.web:null,pics:s.pics.filter(ok),hide:b.state.hide===true})}
  const order={dirty:()=>Object.keys(ids).length>0,drop(){ids={};paint()}};guards.push(ed,order);
  const node=el('div',{},seg,view.list,view.notes,view.edit);go('list');
  return{node,show(){notes.show();if(!view.list.hidden)paint()}}}
@@ -260,6 +320,17 @@ function catsTab(){let ids=null,x=null,start='';const box=el('p',{cls:'err',role
  const form={dirty:()=>!!x&&get()!==start,drop:done},order={dirty:()=>!!ids,drop(){ids=null;paint()}};guards.push(form,order);
  return{node:el('div',{},all,one),show(){if(!all.hidden)paint()}}}
 
+/* ---------- Dateien ---------- */
+function filesTab(){const sum=el('p'),box=el('p',{cls:'err',role:'alert'}),list=el('ul',{cls:'fi'}),again=btn('Neu laden','',()=>show());let all=[],mine=new Map(),dead=new Set();
+ const used=u=>{const p=[...Object.values(E.data.posts),...Object.values(drafts)].filter(p=>p.btns.some(b=>b.u===u)).map(p=>p.name||T('Ohne Namen'));return[...new Set(p)]};
+ const draw=()=>{const g=all.reduce((s,f)=>s+f.g,0);sum.textContent=all.length?fill('{n} von 950 MB belegt.',{n:Math.max(1,Math.round(g/1048576))}):T('Noch keine Dateien.');
+  list.replaceChildren(...all.map(f=>{const p=used(f.url),cp=btn('Link kopieren','',async()=>{try{await navigator.clipboard.writeText(f.url);note('Link kopiert.')}catch{prompt(T('Link'),f.url)}}),rm=btn('Löschen','bad',async()=>{const p=used(f.url);if(!await ask('Datei löschen?',fill(p.length?'„{t}“ wird endgültig gelöscht. Der Knopf bei {p} führt danach ins Leere.':'„{t}“ wird endgültig gelöscht. Der Link geht danach nicht mehr.',{t:f.n,p:p.join(', ')}),'Endgültig löschen',true))return;const n=run;rm.disabled=true;box.textContent='';try{await fapi('DELETE','datei/'+f.id);if(n!==run)return;dead.add(f.id);mine.delete(f.id);all=all.filter(x=>x!==f);draw();note('Datei gelöscht.')}catch(e){if(n!==run)return;rm.disabled=false;box.textContent=fsay(e)}});
+   return el('li',{},el('div',{},el('b',{text:f.n}),el('span',{text:[mb(f.g),when(f.t),p.length?'Bei '+p.join(', '):'Noch nicht verlinkt'].join(' · ')})),cp,rm)}))};
+ /* Die Liste beim Anbieter hinkt bis zu einer Minute hinterher, darum zählt mit, was hier gerade passiert ist */
+ async function show(){const n=run;box.textContent='';again.disabled=true;if(!all.length)sum.textContent=T('Wird geladen');
+  try{const l=(await fapi('GET','liste')).map(f=>({...f,url:FILES+f.url}));if(n!==run)return;const ids=new Set(l.map(f=>f.id));all=[...[...mine.values()].filter(f=>!ids.has(f.id)),...l].filter(f=>!dead.has(f.id)).sort((a,b)=>b.t-a.t);draw()}catch(e){if(n!==run)return;if(!all.length)sum.textContent='';box.textContent=fsay(e)}finally{again.disabled=false}}
+ return{node:el('div',{},el('p',{style:'margin:0 0 18px',text:T('APK, EXE, ZIP und alles andere bis 200 MB. Jeder mit dem Link kann die Datei laden.')}),uploader(d=>{mine.set(d.id,d);all=[d,...all];draw();note('Datei hochgeladen.')}),sum,box,list,el('div',{cls:'bt'},again)),show}}
+
 /* ---------- Konten: nur Name und verkürzte Kennung ---------- */
 function usersTab(){const nr=el('p',{cls:'nr'}),sub=el('p'),box=el('p',{cls:'err',role:'alert'}),list=el('ul',{cls:'us'}),more=btn('Mehr anzeigen','',()=>draw(100)),again=btn('Neu laden','',()=>show());let all=[],shown=0;
  const draw=n=>{list.append(...all.slice(shown,shown+n).map(u=>el('li',{},el('b',{text:u.name}),el('code',{text:u.id}))));shown+=n;more.hidden=shown>=all.length};
@@ -270,10 +341,10 @@ function usersTab(){const nr=el('p',{cls:'nr'}),sub=el('p'),box=el('p',{cls:'err
  more.hidden=true;return{node:el('div',{},nr,sub,box,list,el('div',{cls:'bt'},more,again),el('small',{text:T('E-Mail-Adressen und Spielstände sind privat und auch für Admins nicht lesbar.')})),show}}
 
 /* ---------- Dialog ---------- */
-function build(){guards=[];D=el('dialog',{id:'adm',cls:'ad-d','data-own':'',lang:'de','aria-labelledby':'admh'});Q=el('dialog',{id:'adq','data-own':'',lang:'de','aria-labelledby':'adqh'});ui={banner:bannerTab(),news:newsTab(),projects:projectsTab(),cats:catsTab(),users:usersTab(),foot:el('p',{role:'status'})};
- const names={banner:'Banner',news:'Neuigkeiten',projects:'Projekte',cats:'Kategorien',users:'Konten'},keys=Object.keys(names),tabs={},pans={};
+function build(){guards=[];D=el('dialog',{id:'adm',cls:'ad-d','data-own':'',lang:'de','aria-labelledby':'admh'});Q=el('dialog',{id:'adq','data-own':'',lang:'de','aria-labelledby':'adqh'});ui={banner:bannerTab(),news:newsTab(),projects:projectsTab(),cats:catsTab(),...(FILES?{files:filesTab()}:{}),users:usersTab(),foot:el('p',{role:'status'})};
+ const names={banner:'Banner',news:'Neuigkeiten',projects:'Projekte',cats:'Kategorien',...(FILES?{files:'Dateien'}:{}),users:'Konten'},keys=Object.keys(names),tabs={},pans={};
  for(const k of keys){tabs[k]=el('button',{type:'button',role:'tab',id:'adt-'+k,'aria-controls':'adp-'+k,text:T(names[k])});tabs[k].onclick=()=>pick(k);pans[k]=el('div',{cls:'pa',role:'tabpanel',id:'adp-'+k,'aria-labelledby':'adt-'+k,tabindex:-1},ui[k].node)}
- const pick=k=>{note('');for(const x of keys){const on=x===k;tabs[x].setAttribute('aria-selected',on);tabs[x].tabIndex=on?0:-1;pans[x].hidden=!on}tabs[k].scrollIntoView({block:'nearest',inline:'nearest'});ui.tab=k;if(k==='users')ui.users.show()};ui.pick=pick;
+ const pick=k=>{note('');for(const x of keys){const on=x===k;tabs[x].setAttribute('aria-selected',on);tabs[x].tabIndex=on?0:-1;pans[x].hidden=!on}tabs[k].scrollIntoView({block:'nearest',inline:'nearest'});ui.tab=k;if(k==='users'||k==='files')ui[k].show()};ui.pick=pick;
  const bar=el('div',{cls:'tb',role:'tablist','aria-label':T('Admin-Bereich')},...keys.map(k=>tabs[k]));
  bar.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;const k=keys[(keys.indexOf(ui.tab)+d+keys.length)%keys.length];pick(k);tabs[k].focus()};
  const x=el('button',{type:'button',cls:'x','aria-label':T('Schließen')},svg('0 0 16 16','<path d="M3 3l10 10M13 3L3 13"/>'));x.onclick=async()=>{if(await leave())D.close()};D.addEventListener('cancel',e=>{if(e.target===D&&unsaved()){e.preventDefault();x.click()}});

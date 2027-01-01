@@ -1,6 +1,6 @@
 /* eNZi Konto + Cloud-Spielstände. Firebase nur per REST, kein SDK. */
 (()=>{'use strict';
-const noop=()=>Promise.resolve(),API=window.EnziCloud={ready:false,before:noop,after:noop};
+const noop=()=>Promise.resolve(),API=window.EnziCloud={ready:false,before:noop,after:noop,web(){}};
 /* Eingebettet (ENZI_EMBED, z.B. Cave Builder): nur das Konto. Spielstände gleicht allein die Webseite ab. */
 const EMB=!!window.ENZI_EMBED,BASE=(()=>{try{return new URL('.',document.currentScript.src).href}catch{return''}})();
 const CF=window.ENZI_FIREBASE||{},KEY=String(CF.apiKey||'').trim(),DB=String(CF.databaseURL||'').trim().replace(/\/+$/,'');
@@ -14,6 +14,8 @@ const GAMES={
  'neon-dodge':{n:'Neon Dodge',k:['nd_best'],i:v=>'Rekord '+num(v.nd_best)},
  'dishbob':{n:'DishBob',k:['dishbob1'],i:v=>'Sterne '+num((JSON.parse(v.dishbob1).stars||[]).reduce((a,b)=>a+(b|0),0))},
  'building-builder':{n:'Building Builder',k:['bb-world'],i:v=>num(JSON.parse(v['bb-world']).length)+' Teile'}};
+/* Hochgeladene Spiele aus dem Admin-Bereich: je Spiel ein Schlüssel, in dem der ganze Speicher des Spiels liegt */
+const webs=l=>{for(const g in GAMES)if(g.startsWith('web-')&&!l.some(x=>'web-'+x.id===g)&&cur?.game!==g)delete GAMES[g];for(const x of l)GAMES['web-'+x.id]={n:x.name,k:[x.key],i:()=>''}};
 const MAX=1500000,LIMIT=2400,TICK=CF.tick||20000,A_KEY='enzi-auth',S_KEY='enzi-sync';
 const num=x=>Math.round(Number(x)||0).toLocaleString('de-DE');
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -253,7 +255,7 @@ function build(){D=document.createElement('dialog');D.id='acd';D.setAttribute('a
  document.addEventListener('click',e=>{if(e.target.closest?.('#acct'))show(S?'account':'login')});button()}
 
 const safe=f=>async g=>{try{await f(g)}catch{if(cur&&cur.game===g&&f===before)cur.started=true}};
-Object.assign(API,{open(v){show(v||(S?'account':'login'))},close(){if(D.open&&!answer)D.close()},user:who,logout,on(f){subs.add(f);return()=>subs.delete(f)},
+Object.assign(API,{open(v){show(v||(S?'account':'login'))},close(){if(D.open&&!answer)D.close()},user:who,logout,web:webs,on(f){subs.add(f);return()=>subs.delete(f)},
  /* Kurzlebiges Token für die Datenbank. uid: nur, wenn dieses Konto noch angemeldet ist. force: neu holen, wenn der Server das alte ablehnt. */
  async token(uid,force){const s=S;if(!s||hush||(uid&&s.uid!==uid))throw err('gone');const t=await token(s,force);alive(s);if(hush)throw err('gone');return t},
  /* Eingebettetes Fenster hat angemeldet: Spielstände der Webseite abgleichen */

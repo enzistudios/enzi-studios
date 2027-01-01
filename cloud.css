@@ -3,7 +3,8 @@
 
 #cst{display:flex;align-items:center;gap:8px;margin-left:auto;padding-inline:14px;font:500 14px/1.2 Mona,system-ui,sans-serif;color:#c9c9d2;text-wrap:balance}#cst[hidden]{display:none}
 #cst::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#3ddc62}#cst[data-s=busy]::before{background:none;box-shadow:inset 0 0 0 2px #c9c9d2}#cst[data-s=warn]{color:#ffd08a}#cst[data-s=warn]::before{background:#ffb340;border-radius:2px;rotate:45deg}
-@media(max-width:560px){#cst{font-size:13px;padding-inline:10px;min-width:0}#cst:not([hidden])~button,#pl header>#plt{flex:none}#pl header>#plt{font-size:16px}}
+@media(max-width:560px){#cst{font-size:13px;padding-inline:0 4px;flex:0 1 auto;min-width:108px;max-width:200px}#pl header>button{flex:none}#pl header>#plt{font-size:16px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pl header{padding-left:16px}
+ #pl header>#plx{width:46px;padding:0;font-size:0;display:grid;place-items:center;background:#26262e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M3 3l10 10M13 3L3 13'/%3E%3C/svg%3E") center/17px no-repeat}}
 
 html:has(#acd[open]){overflow:hidden}
 #acd{--f:#17171d;--ln:#34343d;--mu:#a3a3ae;width:min(480px,calc(100vw - 32px));max-width:none;max-height:min(860px,calc(100dvh - 32px));margin:auto;padding:0;border:0;border-top:3px solid var(--th,#4a7dff);border-radius:6px 6px 28px 28px;background:#0e0e13;color:#f5f5f7;color-scheme:dark;font:400 16px/1.45 Mona,system-ui,sans-serif;overflow:auto;overscroll-behavior:contain;box-shadow:0 40px 120px #000}
